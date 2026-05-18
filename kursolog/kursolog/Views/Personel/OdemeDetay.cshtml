@@ -1,0 +1,82 @@
+@model kursolog.Controllers.OdemeDetayViewModel
+@{
+    ViewBag.Title = "Ödeme Detay";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Sipariş</div>
+            <div class="summary-card-value">#@Model.Ödeme.Id</div>
+            <div class="summary-card-note">@Model.Ödeme.KullaniciEmail</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Durum</div>
+            <div class="summary-card-value">@(Model.Odeme.Durum == 1 ? "Ödendi" : Model.Odeme.Durum == 2 ? "İptal" : Model.Odeme.Durum == 3 ? "İade" : "Beklemede")</div>
+            <div class="summary-card-note">Ödeme yöntemi: @(string.IsNullOrWhiteSpace(Model.Odeme.OdemeYontemi) ? "-" : Model.Odeme.OdemeYontemi)</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Toplam</div>
+            <div class="summary-card-value">@Model.Ödeme.ToplamTutar.ToString("0.##") ₺</div>
+            <div class="summary-card-note">Sipariş kalemleri toplamı.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Sipariş Kalemleri</h2>
+                    <p class="small text-muted mb-0">Kalem fiyatları ve satır toplamları görünür.</p>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table data-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Kurs</th>
+                                    <th>Adet</th>
+                                    <th>Birim Fiyat</th>
+                                    <th>Satır Toplamı</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var k in Model.Kalemler)
+                                {
+                                    <tr>
+                                        <td>@k.KursAd</td>
+                                        <td>@k.Adet</td>
+                                        <td>₺@k.Fiyat.ToString("0.##")</td>
+                                        <td>₺@k.SatirToplami.ToString("0.##")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Sipariş Zaman Çizgisi</h2>
+                    <p class="small text-muted mb-0">Sipariş oluşturma ve ödeme akışı sıralı görünür.</p>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        @foreach (var item in Model.ZamanCizgisi.OrderBy(x => x.Tarih))
+                        {
+                            <div class="timeline-item">
+                                <strong>@item.Baslik</strong>
+                                <div class="small text-muted mb-1">@item.Tarih.ToString("dd.MM.yyyy HH:mm")</div>
+                                <div>@item.Aciklama</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

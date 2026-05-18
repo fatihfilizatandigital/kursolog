@@ -1,0 +1,162 @@
+@model kursolog.Controllers.KurumBakiyeViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurum bakiyesi";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    var vm = Model ?? new kursolog.Controllers.KurumBakiyeViewModel();
+}
+
+@if (TempData["KurumBakiyeMesaj"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show">
+        @TempData["KurumBakiyeMesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!vm.BakiyeTablosuHazir)
+{
+    <div class="alert alert-warning">
+        Bakiye modülü henüz aktif değil. Yönetici <code>App_Data/039_Kurum_Bakiye.sql</code> dosyasını çalıştırmalıdır.
+    </div>
+}
+else
+{
+    <div class="ogrenci-kpi-grid mb-4">
+        <div class="summary-card">
+            <div class="summary-card-label">Kullanılabilir bakiye</div>
+            <div class="summary-card-value">@vm.Bakiye.ToString("0.##") TL</div>
+            <div class="summary-card-note">Minimum limit: @vm.MinBakiyeLimit.ToString("0.##") TL</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Beklemedeki bakiye</div>
+            <div class="summary-card-value">@vm.BekleyenBakiye.ToString("0.##") TL</div>
+            <div class="summary-card-note">Online satışlar @KurumBakiyeHelper.SatisBeklemeGun gün sonra kullanılabilir olur.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Reklam harcaması</div>
+            <div class="summary-card-value" style="font-size:1rem;">İlan yayın paketleri bakiyeden düşülür</div>
+            <div class="summary-card-note">Yetersiz bakiyede -1000 TL limitine kadar borçlanılabilir.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Satış geliri</div>
+            <div class="summary-card-value" style="font-size:1rem;">Öğrenci satın almaları</div>
+            <div class="summary-card-note">Online ödemeli satışlar @KurumBakiyeHelper.SatisBeklemeGun gün bekletilir.</div>
+        </div>
+    </div>
+
+    @if (vm.BekleyenKayitlar.Count > 0)
+    {
+        <div class="card modüle-card mb-4">
+            <div class="card-header"><h2 class="h5 mb-0">Beklemedeki bakiyeler</h2></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Tarih</th><th>Sipariş</th><th class="text-end">Tutar</th><th>Serbest</th><th>Durum</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var b in vm.BekleyenKayitlar)
+                            {
+                                <tr>
+                                    <td class="small">@b.OlusturmaTarihi.ToString("dd.MM.yyyy")</td>
+                                    <td>@(b.SiparisId.HasValue ? "#" + b.SiparisId : "-")</td>
+                                    <td class="text-end">@b.Tutar.ToString("0.##") TL</td>
+                                    <td class="small">@b.SerbestKalmaTarihi.ToString("dd.MM.yyyy")</td>
+                                    <td class="small">@b.DurumMetin</td>
+                                    <td>
+                                        @if (b.Durum == KurumBekleyenDurum.Beklemede)
+                                        {
+                                            @using (Html.BeginForm("KurumBekleyenIadeTalep", "Account", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="bekleyenId" value="@b.Id" />
+                                                <input type="text" name="aciklama" class="form-control form-control-sm mb-1" placeholder="İade nedeni" maxlength="500" />
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">İade talebi</button>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card modüle-card mb-4">
+                <div class="card-header"><h2 class="h5 mb-0">Bakiye yükle</h2></div>
+                <div class="card-body">
+                    <p class="small text-muted">Şimdilik simüle yükleme (gerçek ödeme entegrasyonu sonra eklenecek).</p>
+                    @using (Html.BeginForm("KurumBakiyeYukle", "Account", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label small">Tutar (TL)</label>
+                            <input type="number" name="tutar" class="form-control" min="10" max="100000" step="0.01" required />
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Yükle</button>
+                    }
+                </div>
+            </div>
+            <div class="card modüle-card">
+                <div class="card-header"><h2 class="h5 mb-0">Bakiye çek</h2></div>
+                <div class="card-body">
+                    @using (Html.BeginForm("KurumBakiyeCek", "Account", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label small">Çekim tutarı (TL)</label>
+                            <input type="number" name="tutar" class="form-control" min="0.01" max="@vm.Bakiye.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" required />
+                        </div>
+                        <button type="submit" class="btn btn-outline-secondary w-100" @(vm.Bakiye <= 0 ? "disabled" : null)>Çekim talebi kaydet</button>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card modüle-card">
+                <div class="card-header"><h2 class="h5 mb-0">Bakiye geçmişi</h2></div>
+                <div class="card-body">
+                    @if (vm.Hareketler.Count == 0)
+                    {
+                        <div class="empty-state">Henüz hareket yok.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tarih</th>
+                                        <th>İşlem</th>
+                                        <th class="text-end">Tutar</th>
+                                        <th class="text-end">Bakiye</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var h in vm.Hareketler)
+                                    {
+                                        <tr>
+                                            <td class="small">@h.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>
+                                                <div>@h.HareketTipiMetin</div>
+                                                @if (!string.IsNullOrWhiteSpace(h.Aciklama))
+                                                {
+                                                    <div class="small text-muted">@h.Aciklama</div>
+                                                }
+                                            </td>
+                                            <td class="text-end @(h.Tutar >= 0 ? "text-success" : "text-danger")">@(h.Tutar >= 0 ? "+" : "")@h.Tutar.ToString("0.##")</td>
+                                            <td class="text-end">@h.BakiyeSonrasi.ToString("0.##")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

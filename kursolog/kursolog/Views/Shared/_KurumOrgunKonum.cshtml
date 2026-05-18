@@ -1,0 +1,86 @@
+@using System.Globalization
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var baslik = ViewBag.KonumPanelBaslik as string ?? "Örgün ders yeri";
+    var aciklama = ViewBag.KonumPanelAciklama as string ?? "İl ve ilçe listeden seçilir; haritadan işaretlediğinizde il/ilçe otomatik güncellenir.";
+    var blokId = ViewBag.KonumBlokId as string ?? "konumOrgumBlok";
+    var showHazirBtn = ViewBag.KonumShowHazirBtn as bool? != false;
+    var showVarsayilanKaydet = ViewBag.KonumShowVarsayilanKaydet as bool? == true;
+    var hazirKonumVar = ViewBag.HazirKurumKonumVar as bool? == true;
+    var formSehir = ViewBag.FormKonumSehir as string ?? "";
+    var formIlce = ViewBag.FormKonumIlce as string ?? "";
+    var formAdres = ViewBag.FormKonumAdres as string ?? "";
+    var formEnlem = ViewBag.FormKonumEnlem as string ?? "";
+    var formBoylam = ViewBag.FormKonumBoylam as string ?? "";
+    if (formEnlem == "" && ViewBag.FormKonumEnlem != null)
+    {
+        formEnlem = Convert.ToString(ViewBag.FormKonumEnlem, ci);
+    }
+    if (formBoylam == "" && ViewBag.FormKonumBoylam != null)
+    {
+        formBoylam = Convert.ToString(ViewBag.FormKonumBoylam, ci);
+    }
+    var varsayilanKaydet = ViewBag.FormVarsayilanKonumuKaydet as bool? == true;
+    var prefix = ViewBag.KonumFieldPrefix as string ?? "";
+}
+<style>
+    .kurum-konum-map { height: 280px; min-height: 220px; z-index: 1; }
+    .konum-hazir-kutu {
+        background: #f7f4ff;
+        border: 1px solid #ddd2f7;
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 1rem;
+    }
+</style>
+<div class="mb-4" id="@blokId">
+    <h2 class="form-section-title h6 mb-2">@baslik</h2>
+    <p class="form-section-desc small text-muted mb-3">@aciklama</p>
+    @if (showHazirBtn && hazirKonumVar)
+    {
+        <div class="konum-hazir-kutu">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div>
+                    <strong>Hazır kurum konumu</strong>
+                    <div class="small text-muted">@ViewBag.HazirKurumKonumSehir @(!string.IsNullOrWhiteSpace(ViewBag.HazirKurumKonumIlce as string) ? "/ " + (string)ViewBag.HazirKurumKonumIlce : "")</div>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="kurumHazirKonumUygula">Kurum konumunu kullan</button>
+            </div>
+        </div>
+    }
+    <div class="row g-2">
+        <div class="col-md-4">
+            <label for="kurumKonumIl" class="form-label">İl <span class="text-danger">*</span></label>
+            <select class="form-select" id="kurumKonumIl" name="@(prefix)konumSehir" data-kurum-konum-il="1">
+                <option value="">Yükleniyor…</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="kurumKonumIlce" class="form-label">İlçe</label>
+            <select class="form-select" id="kurumKonumIlce" name="@(prefix)konumIlce" data-kurum-konum-ilce="1">
+                <option value="">Önce il seçin</option>
+            </select>
+        </div>
+        <div class="col-md-12">
+            <label for="konumAdres" class="form-label">Adres (cadde, bina, kat)</label>
+            <input type="text" class="form-control" id="konumAdres" name="@(prefix)konumAdres" maxlength="500" value="@formAdres" autocomplete="street-address" />
+        </div>
+        <div class="col-12">
+            <label class="form-label d-block">Haritada konum</label>
+            <div id="kurumKonumMap" class="rounded border kurum-konum-map"></div>
+            <input type="hidden" name="@(prefix)konumEnlem" id="kurumKonumEnlem" value="@formEnlem" />
+            <input type="hidden" name="@(prefix)konumBoylam" id="kurumKonumBoylam" value="@formBoylam" />
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" id="kurumKonumMyLoc">Konumumu kullan</button>
+                <span class="small text-muted" id="kurumKonumHint"></span>
+            </div>
+            @if (showVarsayilanKaydet)
+            {
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" value="true" id="varsayilanKonumuKaydet" name="varsayilanKonumuKaydet" @(varsayilanKaydet ? "checked=\"checked\"" : null) />
+                    <label class="form-check-label" for="varsayilanKonumuKaydet">Bu konumu kurumun varsayılan konumu olarak kaydet</label>
+                </div>
+            }
+        </div>
+    </div>
+</div>

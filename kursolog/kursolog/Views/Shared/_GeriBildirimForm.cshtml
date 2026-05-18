@@ -1,0 +1,91 @@
+@{
+    var isLoggedIn = Session["UserId"] != null;
+    var activeAction = ViewContext.RouteData.Values["action"] as string ?? "";
+    var activeController = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var currentTitle = ViewBag.Title as string ?? "Kursolog";
+    var kaynakSayfa = (activeController + "/" + activeAction + " - " + currentTitle).Trim().Trim('-').Trim();
+    var kaynakUrl = Request != null && Request.RawUrl != null ? Request.RawUrl : Url.Action("Index", "Home");
+    var geriBildirimMesaj = TempData["GeriBildirimMesaj"] as string;
+    var geriBildirimHata = TempData["GeriBildirimHata"] as string;
+}
+
+@if (!string.IsNullOrWhiteSpace(geriBildirimMesaj))
+{
+    <div class="geri-bildirim-toast success">@geriBildirimMesaj</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(geriBildirimHata))
+{
+    <div class="geri-bildirim-toast error">@geriBildirimHata</div>
+}
+
+<button type="button" class="geri-bildirim-floating-btn" data-bs-toggle="modal" data-bs-target="#geriBildirimModal">
+    Gorus bildir
+</button>
+
+<div class="modal fade" id="geriBildirimModal" tabindex="-1" aria-labelledby="geriBildirimModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content geri-bildirim-modal">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="geriBildirimModalLabel">Istek, oneri veya sorun bildir</h5>
+                    <div class="small text-muted">Sistemin farkli alanlarindan gelen geri bildirimler personel paneline duser.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            @using (Html.BeginForm("GeriBildirimGonder", "Home", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" name="kaynakSayfa" value="@kaynakSayfa" />
+                    <input type="hidden" name="kaynakUrl" value="@kaynakUrl" />
+                    <div class="mb-3">
+                        <label class="form-label">Tip</label>
+                        <select class="form-select" name="tip" required>
+                            <option value="">Seçiniz</option>
+                            <option value="1">Bug</option>
+                            <option value="2">Istek</option>
+                            <option value="3">Oneri</option>
+                            <option value="4">Sikayet</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Baslik</label>
+                        <input type="text" class="form-control" name="baslik" maxlength="200" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Detay</label>
+                        <textarea class="form-control" name="içerik" rows="5" maxlength="4000" required></textarea>
+                    </div>
+                    @if (!isLoggedIn)
+                    {
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label">Ad soyad</label>
+                                <input type="text" class="form-control" name="adSoyad" maxlength="200" required />
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label">E-posta</label>
+                                <input type="email" class="form-control" name="email" maxlength="256" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Telefon</label>
+                                <input type="text" class="form-control" name="telefon" maxlength="30" />
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="geri-bildirim-info">
+                            Oturumlu kullanici oldugunuz için mail adresiniz otomatik baglanacaktir.
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgec</button>
+                    <button type="submit" class="btn btn-primary">Gonder</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

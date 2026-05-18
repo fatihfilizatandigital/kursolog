@@ -1,0 +1,85 @@
+@model kursolog.Controllers.VitrinSliderTalepListViewModel
+@using System.Globalization
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Slider vitrin talepleri";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var ci = CultureInfo.InvariantCulture;
+    var yetkiler = ViewBag.Yetkiler as string[] ?? Session["PersonelYetkiler"] as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => System.Array.Exists(yetkiler, x => string.Equals(x, kod, System.StringComparison.OrdinalIgnoreCase));
+    var yazabilir = hasYetki("sliderYonetim.onayla") || hasYetki("odemeler.yaz");
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["PersonelMesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!Model.TabloHazir)
+{
+    <div class="empty-state">
+        Vitrin tablosu veya <code>SliderGörselUrl</code> kolonu yok. App_Data içindeki <strong>029</strong> ve <strong>030</strong> betiklerini çalıştırin.
+    </div>
+}
+else if (Model.Bekleyen.Count == 0)
+{
+    <div class="empty-state">Bekleyen slider talebi yok.</div>
+}
+else
+{
+    <div class="accordion accordion-clean" id="sliderTalepleri">
+        @{ var i = 0; }
+        @foreach (var t in Model.Bekleyen)
+        {
+            i++;
+            var collapseId = "sv_" + t.Id;
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button @(i > 1 ? "collapsed" : "")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+                        @t.KurumAd · @t.KursAd · ₺@t.Tutar.ToString("0.##", ci)
+                    </button>
+                </h2>
+                <div id="@collapseId" class="accordion-collapse collapse @(i == 1 ? "show" : "")" data-bs-parent="#sliderTalepleri">
+                    <div class="accordion-body">
+                        <div class="row g-3 align-items-start">
+                            <div class="col-md-7">
+                                <div class="small text-muted mb-1">KursId @t.KursId · Talep @t.OlusturmaTarihi.ToString("yyyy-MM-dd HH:mm", ci)</div>
+                                <div>Dönem (UTC): @t.BaslangicUtc.ToString("yyyy-MM-dd", ci) → @t.BitisUtc.ToString("yyyy-MM-dd", ci) <span class="text-muted">(bitiş hariç)</span></div>
+                            </div>
+                            <div class="col-md-5">
+                                @if (!string.IsNullOrWhiteSpace(t.SliderGorselUrl))
+                                {
+                                    <img src="@AppPathHelper.ResolveUrl(Url, t.SliderGorselUrl)" alt="" class="img-fluid rounded border" style="max-height: 220px; object-fit: cover;" />
+                                }
+                            </div>
+                        </div>
+                        @if (yazabilir)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                @using (Html.BeginForm("VitrinSliderOnayla", "Personel", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <button type="submit" class="btn btn-success btn-sm">Onayla (ödendi)</button>
+                                }
+                                @using (Html.BeginForm("VitrinSliderReddet", "Personel", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Talebi reddetmek istediginize emin misiniz?');">Reddet</button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="small text-muted mt-2 mb-0">İşlem için <code>sliderYonetim.onayla</code> yetkisi gerekir.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,166 @@
+@model kursolog.Controllers.KursYonetimListViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurs Yönetimi";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Görünen kurs</div>
+            <div class="summary-card-value">@Model.ToplamKurs</div>
+            <div class="summary-card-note">Filtre sonrası toplam kayıt.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Aktif kurs</div>
+            <div class="summary-card-value">@Model.AktifKurs</div>
+            <div class="summary-card-note">Yayında olan kurslar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Bekleyen onay</div>
+            <div class="summary-card-value">@Model.BekleyenKurs</div>
+            <div class="summary-card-note">Moderasyon kuyruğunda bekleyen kurslar.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Kurslar", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" type="text" name="q" value="@Model.AramaMetni" placeholder="Kurs veya kurum adı" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Kurum</label>
+                    <select class="form-select" name="kurumId">
+                        <option value="">Tümü</option>
+                        @foreach (var item in Model.KurumSecenekleri)
+                        {
+                            <option value="@item.Value" @(Model.KurumId.HasValue && Model.KurumId.Value.ToString() == item.Value ? "selected" : "")>@item.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Yayın durumu</label>
+                    <select class="form-select" name="aktif">
+                        <option value="">Tümü</option>
+                        <option value="true" @(Model.Aktif.HasValue && Model.Aktif.Value ? "selected" : "")>Aktif</option>
+                        <option value="false" @(Model.Aktif.HasValue && !Model.Aktif.Value ? "selected" : "")>Pasif</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Moderasyon</label>
+                    <select class="form-select" name="onayDurumu">
+                        <option value="">Tümü</option>
+                        <option value="0" @(Model.OnayDurumu.HasValue && Model.OnayDurumu.Value == 0 ? "selected" : "")>Beklemede</option>
+                        <option value="1" @(Model.OnayDurumu.HasValue && Model.OnayDurumu.Value == 1 ? "selected" : "")>Onaylandı</option>
+                        <option value="2" @(Model.OnayDurumu.HasValue && Model.OnayDurumu.Value == 2 ? "selected" : "")>Reddedildi</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Sıralama</label>
+                    <select class="form-select" name="siralama">
+                        <option value="oluşturma_desc" @(Model.Siralama == "oluşturma_desc" ? "selected" : "")>Oluşturma (yeni önce)</option>
+                        <option value="oluşturma_asc" @(Model.Siralama == "oluşturma_asc" ? "selected" : "")>Oluşturma (eski önce)</option>
+                        <option value="ad" @(Model.Siralama == "ad" ? "selected" : "")>Kurs adı</option>
+                        <option value="kurum" @(Model.Siralama == "kurum" ? "selected" : "")>Kurum adı</option>
+                        <option value="fiyat_desc" @(Model.Siralama == "fiyat_desc" ? "selected" : "")>Fiyat (yüksek)</option>
+                        <option value="fiyat_asc" @(Model.Siralama == "fiyat_asc" ? "selected" : "")>Fiyat (düşük)</option>
+                    </select>
+                </div>
+                <div class="col-lg-12 d-flex gap-2 justify-content-end">
+                    <button class="btn btn-primary" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Kurslar", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="card modüle-card">
+        <div class="card-header">
+            <h2 class="h5 mb-1">Kurs Listesi</h2>
+            <p class="small text-muted mb-0">Kurum filtresi, yayın durumu ve son moderasyon sonuçu ile birlikte.</p>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Kurslar == null || Model.Kurslar.Count == 0)
+            {
+                <div class="p-3">
+                    <div class="empty-state">Filtreye uygun kurs bulunmuyor.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table data-table table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Kurs</th>
+                                <th>Kurum</th>
+                                <th>Fiyat</th>
+                                <th>Yayın</th>
+                                <th>Moderasyon</th>
+                                <th>İşlem Geçmişi</th>
+                                <th class="text-end">Bağlantılar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var k in Model.Kurslar)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@k.Ad</strong>
+                                        <div class="small text-muted">@k.OlusturmaTarihi.ToString("dd.MM.yyyy") · @(k.Online ? "Online" : "Örgün")</div>
+                                        @if (!string.IsNullOrWhiteSpace(k.KisaAciklama))
+                                        {
+                                            <div class="small mt-1">@k.KisaAciklama</div>
+                                        }
+                                    </td>
+                                    <td>@k.KurumAd</td>
+                                    <td>@k.Fiyat.ToString("0.##") ₺</td>
+                                    <td>
+                                        <span class="soft-badge @(k.Aktif ? "soft-badge-green" : "soft-badge-gray")">@(k.Aktif ? "Aktif" : "Pasif")</span>
+                                    </td>
+                                    <td>
+                                        @if (k.SonOnayDurumu.HasValue)
+                                        {
+                                            <span class="soft-badge @(k.SonOnayDurumu.Value == 0 ? "soft-badge-yellow" : k.SonOnayDurumu.Value == 1 ? "soft-badge-green" : "soft-badge-red")">
+                                                @(k.SonOnayDurumu.Value == 0 ? "Beklemede" : k.SonOnayDurumu.Value == 1 ? "Onaylandı" : "Reddedildi")
+                                            </span>
+                                            if (!string.IsNullOrWhiteSpace(k.SonOnayNotu))
+                                            {
+                                                <div class="small text-muted mt-1">@k.SonOnayNotu</div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Kayıt yok</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">
+                                        @if (k.TalepTarihi.HasValue)
+                                        {
+                                            <div>Talep: @k.TalepTarihi.Value.ToString("dd.MM.yyyy HH:mm")</div>
+                                        }
+                                        @if (k.IslemTarihi.HasValue)
+                                        {
+                                            <div>İşlem: @k.IslemTarihi.Value.ToString("dd.MM.yyyy HH:mm")</div>
+                                        }
+                                        <div>@(string.IsNullOrWhiteSpace(k.SonIslemYapanAd) ? "-" : k.SonIslemYapanAd)</div>
+                                    </td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-outline-secondary mb-1" href="@KursSlugHelper.GetPublicUrl(Url, k.KursSlug, k.Id)" target="_blank" rel="noopener">Önizle</a>
+                                        <a class="btn btn-sm btn-outline-secondary mb-1 d-block" href="@Url.Action("KurumDetay", "Personel", new { id = k.KurumId })">Kurum detay</a>
+                                        <a class="btn btn-sm btn-outline-primary d-block" href="@Url.Action("Odemeler", "Personel", new { kursId = k.Id })">Siparişler</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @Html.Partial("_PersonelSayfalama", Model.Sayfalama)
+        </div>
+    </div>
+</div>

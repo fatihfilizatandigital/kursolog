@@ -1,0 +1,49 @@
+# IDE / Cursor
+.vs/
+.cursor/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Ll]og/
+[Ll]ogs/
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Publish / transform cache
+*.pubxml.user
+PublishProfiles/*.pubxml.user
+**/PackageTmp/
+**/TransformWebConfig/
+
+# Secrets (local only — see SECURITY_AND_SECRETS.md)
+**/App_Data/DB_Sifre_Bilgisi.txt
+Web.config.local
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Uploads (runtime content; keep folder via .gitkeep if needed)
+**/Uploads/**
+!**/Uploads/.gitkeep

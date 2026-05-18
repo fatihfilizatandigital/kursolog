@@ -1,0 +1,68 @@
+@model List<kursolog.Controllers.KurumBekleyenBakiyePersonelSatir>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Bekleyen bakiye";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["PersonelMesaj"]</div>
+}
+
+<div class="card modüle-card">
+    <div class="card-header">
+        <h2 class="h5 mb-0">Bekleyen bakiyeler ve iade talepleri</h2>
+        <p class="small text-muted mb-0">Online satışlardan gelen 15 günlük bekleme sürecindeki tutarlar.</p>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="p-3 empty-state">Bekleyen kayıt yok veya modül aktif değil (040 migration).</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table data-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kurum</th>
+                            <th>Sipariş</th>
+                            <th class="text-end">Tutar</th>
+                            <th>Serbest tarihi</th>
+                            <th>Durum</th>
+                            <th>Talep</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model)
+                        {
+                            <tr>
+                                <td><a href="@Url.Action("KurumDetay", new { id = b.KurumId })">@b.KurumAd</a></td>
+                                <td>@(b.SiparisId.HasValue ? "#" + b.SiparisId : "-")</td>
+                                <td class="text-end">@b.Tutar.ToString("0.##") TL</td>
+                                <td class="small">@b.SerbestKalmaTarihi.ToString("dd.MM.yyyy")</td>
+                                <td>@(b.IadeTalebi ? "İade talebi" : "Beklemede")</td>
+                                <td class="small">@b.IadeTalepAciklama</td>
+                                <td>
+                                    @if (b.IadeTalebi)
+                                    {
+                                        @using (Html.BeginForm("KurumBekleyenBakiyeIslem", "Personel", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="bekleyenId" value="@b.Id" />
+                                            <input type="text" name="not" class="form-control form-control-sm mb-1" placeholder="Personel notu" />
+                                            <button type="submit" name="onayla" value="true" class="btn btn-sm btn-success me-1">Onayla</button>
+                                            <button type="submit" name="onayla" value="false" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

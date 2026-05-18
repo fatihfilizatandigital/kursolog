@@ -1,0 +1,440 @@
+@model kursolog.Controllers.KurumSayfaViewModel
+@using kursolog.Helpers
+@using System.Globalization
+@{
+    ViewBag.Title = Model.Ad;
+    var ci = CultureInfo.InvariantCulture;
+    var galeri = Model.VitrinGaleriUrls ?? new List<string>();
+    var galeriVar = galeri.Count > 0;
+    var konumKoordVar = Model.KonumGosterilsinMi && Model.KonumEnlem.HasValue && Model.KonumBoylam.HasValue;
+    var ilIlceOzet = string.Join(", ", new[] { Model.KonumIlce, Model.KonumSehir }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var haritaUrl = konumKoordVar
+        ? "https://www.openstreetmap.org/?mlat=" + Model.KonumEnlem.Value.ToString(ci) + "&mlon=" + Model.KonumBoylam.Value.ToString(ci) + "#map=15/" + Model.KonumEnlem.Value.ToString(ci) + "/" + Model.KonumBoylam.Value.ToString(ci)
+        : null;
+    var yolTarifiUrl = konumKoordVar
+        ? "https://www.openstreetmap.org/directions?to=" + Model.KonumEnlem.Value.ToString(ci) + "%2C" + Model.KonumBoylam.Value.ToString(ci)
+        : null;
+    var vitrinMetin = Model.VitrinAciklama ?? "";
+    var vitrinMetinVar = !string.IsNullOrWhiteSpace(vitrinMetin);
+    var özetVar = !string.IsNullOrWhiteSpace(Model.Aciklama);
+    var kurumPuanText = Model.KurumOrtalamaPuan.HasValue ? Model.KurumOrtalamaPuan.Value.ToString("0.0", ci) : null;
+    var basHarfler = Model.Ad.Length > 0 ? Model.Ad.Substring(0, Math.Min(2, Model.Ad.Length)).ToUpperInvariant() : "K";
+
+    var emailGoster = Model.EmailGosterilsinMi && !string.IsNullOrWhiteSpace(Model.Email);
+    var telGoster = Model.TelefonGosterilsinMi && !string.IsNullOrWhiteSpace(Model.Telefon);
+    var waGoster = Model.WhatsappGosterilsinMi && !string.IsNullOrWhiteSpace(Model.WhatsappNumara);
+    var waUrl = waGoster ? KurumProfilDetayHelper.WhatsappUrl(Model.WhatsappNumara) : null;
+    var adresGoster = Model.AdresGosterilsinMi && !string.IsNullOrWhiteSpace(Model.Adres);
+    var webGoster = Model.WebGosterilsinMi && !string.IsNullOrWhiteSpace(Model.WebSitesi);
+    var webUrl = webGoster ? KurumProfilDetayHelper.NormalizeSosyalUrl(Model.WebSitesi, "web") : null;
+    var sosyalGoster = Model.SosyalGosterilsinMi && (!string.IsNullOrWhiteSpace(Model.Instagram)
+        || !string.IsNullOrWhiteSpace(Model.Facebook) || !string.IsNullOrWhiteSpace(Model.Youtube) || !string.IsNullOrWhiteSpace(Model.LinkedIn));
+    var saatGoster = Model.CalismaSaatleriGosterilsinMi && Model.CalismaSaatleri != null && Model.CalismaSaatleri.Count > 0;
+    var kapakUrl = !string.IsNullOrWhiteSpace(Model.KapakGorselUrl) ? AppPathHelper.ResolveUrl(Url, Model.KapakGorselUrl) : null;
+    var iletisimAcik = emailGoster || telGoster || waGoster || webGoster || sosyalGoster;
+    var bugun = KurumProfilDetayHelper.BugununGunKodu();
+}
+
+<div class="kurum-pro-page">
+    @if (TempData["KurumDetayMesaj"] != null)
+    {
+        <div class="container pt-3">
+            <div class="alert alert-info alert-dismissible fade show mb-0" role="alert">
+                @TempData["KurumDetayMesaj"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+            </div>
+        </div>
+    }
+
+    <section class="kurum-pro-hero" style="@(kapakUrl != null ? "background-image: linear-gradient(180deg, rgba(15,23,42,0.32), rgba(15,23,42,0.78)), url('" + kapakUrl + "');" : "")">
+        <div class="container">
+            <div class="kurum-pro-hero-grid">
+                <div class="kurum-pro-hero-logo">
+                    @if (!string.IsNullOrEmpty(Model.LogoUrl))
+                    {
+                        <img src="@AppPathHelper.ResolveUrl(Url, Model.LogoUrl)" alt="@Model.Ad" />
+                    }
+                    else
+                    {
+                        <div class="kurum-pro-hero-logo-placeholder">@basHarfler</div>
+                    }
+                </div>
+                <div class="kurum-pro-hero-body">
+                    <span class="kurum-pro-hero-kicker">Kurum</span>
+                    <h1 class="kurum-pro-hero-title">@Model.Ad</h1>
+                    @if (Model.KurumYorumTablosuHazir)
+                    {
+                        <div class="kurum-pro-hero-meta">
+                            <span class="kurum-pro-hero-rating">★ @(kurumPuanText ?? "Yeni")</span>
+                            @if (Model.KurumDegerlendirmeSayisi > 0)
+                            {
+                                <span class="kurum-pro-hero-rating-count">@Model.KurumDegerlendirmeSayisi degerlendirme</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(ilIlceOzet))
+                            {
+                                <span class="kurum-pro-hero-loc">@ilIlceOzet</span>
+                            }
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(ilIlceOzet))
+                    {
+                        <div class="kurum-pro-hero-meta"><span class="kurum-pro-hero-loc">@ilIlceOzet</span></div>
+                    }
+                    @if (özetVar)
+                    {
+                        <p class="kurum-pro-hero-lead">@Model.Aciklama</p>
+                    }
+                    <div class="kurum-pro-hero-actions">
+                        @if (Model.OturumOgrenciMi)
+                        {
+                            <a href="@Url.Action("OgrenciKurumMesajlar", "Account", new { kurumId = Model.Id })" class="btn btn-light">Direkt mesaj</a>
+                        }
+                        else if (Model.OturumKullaniciId == null)
+                        {
+                            <a href="@Url.Action("Login", "Account", new { tab = "giris", returnUrl = Request.RawUrl })" class="btn btn-light">Mesaj icin giris yapin</a>
+                        }
+                        <a href="#iletisim" class="btn btn-outline-light">Iletisim formu</a>
+                        @if (Model.Kurslar.Count > 0)
+                        {
+                            <a href="#kurslar" class="btn btn-outline-light">@Model.Kurslar.Count kursu gor</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <nav class="kurum-pro-tabnav sticky-top" aria-label="Kurum sayfa bolumleri">
+        <div class="container">
+            <div class="kurum-pro-tabnav-inner">
+                @if (vitrinMetinVar || özetVar) { <a href="#hakkinda">Hakkinda</a> }
+                @if (galeriVar) { <a href="#galeri">Galeri</a> }
+                <a href="#kurslar">Kurslar</a>
+                @if (saatGoster) { <a href="#calisma-saatleri">Calisma saatleri</a> }
+                @if (konumKoordVar || (Model.KonumGosterilsinMi && !string.IsNullOrWhiteSpace(ilIlceOzet))) { <a href="#konum">Konum</a> }
+                <a href="#yorumlar">Yorumlar</a>
+                <a href="#iletisim">Iletisim</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container kurum-pro-body">
+        <div class="row g-4">
+            <div class="col-lg-8 kurum-pro-main">
+                @if (vitrinMetinVar || özetVar)
+                {
+                    <section id="hakkinda" class="kurum-pro-card">
+                        <h2 class="kurum-pro-section-title">Kurum hakkinda</h2>
+                        <div class="kurum-pro-prose">@(vitrinMetinVar ? vitrinMetin : Model.Aciklama)</div>
+                    </section>
+                }
+
+                @if (galeriVar)
+                {
+                    var cid = "kurumGaleri_" + Model.Id;
+                    var mainImgId = cid + "_main";
+                    var ilkGaleriUrl = AppPathHelper.ResolveUrl(Url, galeri[0]);
+                    <section id="galeri" class="kurum-pro-card">
+                        <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+                            <h2 class="kurum-pro-section-title mb-0">Galeri</h2>
+                            <span class="text-muted small">@galeri.Count gorsel</span>
+                        </div>
+                        <div class="kurum-sayfa-galeri-card card border-0 rounded-4 p-3 p-md-4">
+                            <div id="@cid" class="kurum-sayfa-galeri-layout">
+                                <div class="kurum-sayfa-galeri-ana">
+                                    <img id="@mainImgId" src="@ilkGaleriUrl" alt="@Model.Ad - galeri 1" loading="eager" />
+                                </div>
+                                @if (galeri.Count > 1)
+                                {
+                                    <div class="kurum-sayfa-galeri-thumbs" role="tablist" aria-label="Galeri secimi">
+                                        @for (var i = 0; i < galeri.Count; i++)
+                                        {
+                                            var u = galeri[i];
+                                            var ru = AppPathHelper.ResolveUrl(Url, u);
+                                            <button type="button" class="kurum-sayfa-galeri-pick @(i == 0 ? "is-active" : "")" role="tab" aria-selected="@(i == 0 ? "true" : "false")" aria-label="Gorsel @(i + 1) goster" data-alt-text="@System.Web.HttpUtility.HtmlAttributeEncode(Model.Ad + " - galeri " + (i + 1))">
+                                                <span class="kurum-sayfa-galeri-pick-inner">
+                                                    <img src="@ru" alt="" loading="@(i < 4 ? "eager" : "lazy")" />
+                                                </span>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </section>
+                }
+
+                <section id="kurslar" class="kurum-pro-card">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                        <h2 class="kurum-pro-section-title mb-0">Yayindaki kurslar</h2>
+                        @if (Model.Kurslar.Count > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-light border">@Model.Kurslar.Count kurs</span>
+                        }
+                    </div>
+                    @if (Model.Kurslar.Count == 0)
+                    {
+                        <div class="kurum-pro-empty">Bu kurumun su an listelenen kursu yok.</div>
+                    }
+                    else
+                    {
+                        <div class="row g-2 g-md-3 row-cols-1 row-cols-md-2 row-cols-xl-3 home-kurs-kart-row">
+                            @foreach (var kurs in Model.Kurslar)
+                            {
+                                <div class="col d-flex">
+                                    @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                @if (saatGoster)
+                {
+                    <section id="calisma-saatleri" class="kurum-pro-card">
+                        <h2 class="kurum-pro-section-title">Calisma saatleri</h2>
+                        <table class="table mb-0 kurum-pro-saat-tablo">
+                            <tbody>
+                                @foreach (var g in Model.CalismaSaatleri)
+                                {
+                                    var bugunMu = string.Equals(g.GunKodu, bugun, StringComparison.OrdinalIgnoreCase);
+                                    <tr class="@(bugunMu ? "is-bugun" : "")">
+                                        <td class="kurum-pro-saat-gun">@g.GunAdi @(bugunMu ? "(Bugun)" : "")</td>
+                                        <td class="kurum-pro-saat-deger">
+                                            @if (g.Kapali)
+                                            {
+                                                <span class="text-muted">Kapali</span>
+                                            }
+                                            else
+                                            {
+                                                @(g.Acilis + " - " + g.Kapanis)
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </section>
+                }
+
+                @if (konumKoordVar)
+                {
+                    <section id="konum" class="kurum-pro-card">
+                        <h2 class="kurum-pro-section-title">Konum</h2>
+                        <div class="kurum-pro-konum-info">
+                            @if (!string.IsNullOrWhiteSpace(ilIlceOzet))
+                            {
+                                <div class="fw-semibold">@ilIlceOzet</div>
+                            }
+                            @if (adresGoster && !string.IsNullOrWhiteSpace(Model.KonumAdres))
+                            {
+                                <div class="text-muted small">@Model.KonumAdres</div>
+                            }
+                            else if (adresGoster && !string.IsNullOrWhiteSpace(Model.Adres))
+                            {
+                                <div class="text-muted small">@Model.Adres</div>
+                            }
+                        </div>
+                        <div class="kurum-pro-harita-wrap">
+                            <iframe width="100%" height="320" frameborder="0" scrolling="no" marginheight="0" marginwidth="0"
+                                src="https://www.openstreetmap.org/export/embed.html?bbox=@((Model.KonumBoylam.Value - 0.005m).ToString(ci))%2C@((Model.KonumEnlem.Value - 0.005m).ToString(ci))%2C@((Model.KonumBoylam.Value + 0.005m).ToString(ci))%2C@((Model.KonumEnlem.Value + 0.005m).ToString(ci))&amp;layer=mapnik&amp;marker=@Model.KonumEnlem.Value.ToString(ci)%2C@Model.KonumBoylam.Value.ToString(ci)">
+                            </iframe>
+                        </div>
+                        <div class="kurum-pro-harita-actions">
+                            <a href="@haritaUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Buyuk haritada ac</a>
+                            <a href="@yolTarifiUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">Yol tarifi</a>
+                        </div>
+                    </section>
+                }
+                else if (Model.KonumGosterilsinMi && !string.IsNullOrWhiteSpace(ilIlceOzet))
+                {
+                    <section id="konum" class="kurum-pro-card">
+                        <h2 class="kurum-pro-section-title">Konum</h2>
+                        <div class="kurum-pro-konum-info">
+                            <div class="fw-semibold">@ilIlceOzet</div>
+                            @if (adresGoster && !string.IsNullOrWhiteSpace(Model.KonumAdres))
+                            {
+                                <div class="text-muted small mt-1">@Model.KonumAdres</div>
+                            }
+                            else if (adresGoster && !string.IsNullOrWhiteSpace(Model.Adres))
+                            {
+                                <div class="text-muted small mt-1">@Model.Adres</div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                <section id="yorumlar" class="kurum-pro-card">
+                    @{
+                        var kurumYorumVd = new ViewDataDictionary(ViewData)
+                        {
+                            { "KurumId", Model.Id },
+                            { "KurumAd", Model.Ad },
+                            { "KurumSlug", Model.Slug },
+                            { "KurumYorumTablosuHazir", Model.KurumYorumTablosuHazir },
+                            { "KurumOgrenciYorumlari", Model.KurumOgrenciYorumlari },
+                            { "OturumOgrenciMi", Model.OturumOgrenciMi },
+                            { "KurumdanSatinAlmis", Model.KurumdanSatinAlmis },
+                            { "KurumYorumBirakabilir", Model.KurumYorumBirakabilir }
+                        };
+                    }
+                    @Html.Partial("_KurumDegerlendirmeBolum", Model, kurumYorumVd)
+                </section>
+
+                <section id="iletisim" class="kurum-pro-card kurum-pro-form">
+                    <h2 class="kurum-pro-section-title">Iletisim formu</h2>
+                    @if (!Model.IletisimFormuHazir)
+                    {
+                        <div class="alert alert-warning mb-0">Iletisim formu altyapisi henuz hazir degil.</div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small">Kurumla dogrudan iletisime gecmek icin asagidaki formu kullanin. Mesajiniz kurum panelinde gorulecektir.</p>
+                        <form method="post" action="@Url.Action("KurumIletisimGonder", "Home")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kurumId" value="@Model.Id" />
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Ad Soyad *</label>
+                                    <input type="text" name="adSoyad" class="form-control" required maxlength="150" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">E-posta</label>
+                                    <input type="email" name="email" class="form-control" maxlength="256" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Telefon</label>
+                                    <input type="tel" name="telefon" class="form-control" maxlength="30" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Konu</label>
+                                    <input type="text" name="konu" class="form-control" maxlength="200" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Mesajiniz *</label>
+                                    <textarea name="mesaj" class="form-control" rows="4" required maxlength="4000"></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">Gonder</button>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                </section>
+            </div>
+
+            <aside class="col-lg-4 kurum-pro-aside">
+                @if (iletisimAcik)
+                {
+                    <div class="kurum-pro-info-card">
+                        <h3 class="kurum-pro-info-title">Iletisim bilgileri</h3>
+                        <ul class="kurum-pro-info-list">
+                            @if (telGoster)
+                            {
+                                <li>
+                                    <span class="kurum-pro-info-label">Telefon</span>
+                                    <a href="tel:@Model.Telefon.Replace(" ", string.Empty)">@Model.Telefon</a>
+                                </li>
+                            }
+                            @if (waGoster && !string.IsNullOrWhiteSpace(waUrl))
+                            {
+                                <li>
+                                    <span class="kurum-pro-info-label">WhatsApp</span>
+                                    <a href="@waUrl" target="_blank" rel="noopener noreferrer">@Model.WhatsappNumara</a>
+                                </li>
+                            }
+                            @if (emailGoster)
+                            {
+                                <li>
+                                    <span class="kurum-pro-info-label">E-posta</span>
+                                    <a href="mailto:@Model.Email">@Model.Email</a>
+                                </li>
+                            }
+                            @if (webGoster && !string.IsNullOrWhiteSpace(webUrl))
+                            {
+                                <li>
+                                    <span class="kurum-pro-info-label">Web</span>
+                                    <a href="@webUrl" target="_blank" rel="noopener noreferrer">@Model.WebSitesi</a>
+                                </li>
+                            }
+                            @if (adresGoster && !string.IsNullOrWhiteSpace(Model.Adres))
+                            {
+                                <li>
+                                    <span class="kurum-pro-info-label">Adres</span>
+                                    <span>@Model.Adres</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (sosyalGoster)
+                        {
+                            <div class="kurum-pro-sosyal">
+                                @if (!string.IsNullOrWhiteSpace(Model.Instagram))
+                                {
+                                    <a href="@KurumProfilDetayHelper.NormalizeSosyalUrl(Model.Instagram, "instagram")" target="_blank" rel="noopener noreferrer" class="kurum-pro-sosyal-pill" title="Instagram">Instagram</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Facebook))
+                                {
+                                    <a href="@KurumProfilDetayHelper.NormalizeSosyalUrl(Model.Facebook, "facebook")" target="_blank" rel="noopener noreferrer" class="kurum-pro-sosyal-pill" title="Facebook">Facebook</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.Youtube))
+                                {
+                                    <a href="@KurumProfilDetayHelper.NormalizeSosyalUrl(Model.Youtube, "youtube")" target="_blank" rel="noopener noreferrer" class="kurum-pro-sosyal-pill" title="YouTube">YouTube</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.LinkedIn))
+                                {
+                                    <a href="@KurumProfilDetayHelper.NormalizeSosyalUrl(Model.LinkedIn, "linkedin")" target="_blank" rel="noopener noreferrer" class="kurum-pro-sosyal-pill" title="LinkedIn">LinkedIn</a>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (saatGoster)
+                {
+                    <div class="kurum-pro-info-card">
+                        <h3 class="kurum-pro-info-title">Bugunki saatler</h3>
+                        @{
+                            var bugunGun = Model.CalismaSaatleri.FirstOrDefault(x => string.Equals(x.GunKodu, bugun, StringComparison.OrdinalIgnoreCase));
+                        }
+                        @if (bugunGun == null || bugunGun.Kapali)
+                        {
+                            <p class="mb-0 text-muted">Bugun kapaliyiz.</p>
+                        }
+                        else
+                        {
+                            <p class="mb-0 fs-5 fw-semibold">@bugunGun.Acilis - @bugunGun.Kapanis</p>
+                        }
+                        <a href="#calisma-saatleri" class="small">Tum haftayi gor</a>
+                    </div>
+                }
+            </aside>
+        </div>
+    </div>
+</div>
+
+@if (galeriVar && galeri.Count > 1)
+{
+    <script>
+        (function () {
+            var root = document.getElementById("@("kurumGaleri_" + Model.Id)");
+            var main = document.getElementById("@("kurumGaleri_" + Model.Id + "_main")");
+            if (!root || !main) return;
+            root.addEventListener("click", function (e) {
+                var btn = e.target.closest(".kurum-sayfa-galeri-pick");
+                if (!btn || !root.contains(btn)) return;
+                var img = btn.querySelector("img");
+                if (!img || !img.src) return;
+                main.src = img.src;
+                var alt = btn.getAttribute("data-alt-text");
+                if (alt) main.alt = alt;
+                var picks = root.querySelectorAll(".kurum-sayfa-galeri-pick");
+                for (var i = 0; i < picks.length; i++) {
+                    picks[i].classList.remove("is-active");
+                    picks[i].setAttribute("aria-selected", "false");
+                }
+                btn.classList.add("is-active");
+                btn.setAttribute("aria-selected", "true");
+            });
+        })();
+    </script>
+}

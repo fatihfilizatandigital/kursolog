@@ -1,0 +1,55 @@
+@model IEnumerable<kursolog.Controllers.KategoriSidebarModel>
+@using System.Collections.Generic
+@{
+    var filter = ViewData["Filter"] as kursolog.Controllers.SearchFilterState ?? new kursolog.Controllers.SearchFilterState();
+    var homeModel = ViewData["HomeModel"] as kursolog.Controllers.HomeIndexViewModel ?? new kursolog.Controllers.HomeIndexViewModel();
+    var rootId = ViewData["RootId"] as int?;
+    var level = ViewData["Level"] as int? ?? 0;
+}
+
+@foreach (var kat in Model ?? new List<kursolog.Controllers.KategoriSidebarModel>())
+{
+    var collapseId = "kat_" + kat.Id;
+    var kok = rootId ?? kat.Id;
+    var isSelected = (filter.AltKategoriId ?? filter.AnaKategoriId) == kat.Id;
+    var katUrl = Url.Action("Ara", "Home", new
+    {
+        q = homeModel.AramaMetni,
+        sehir = homeModel.SecilenSehir,
+        ilce = homeModel.SecilenIlce,
+        lat = homeModel.YakinEnlem,
+        lng = homeModel.YakinBoylam,
+        fiyatMin = filter.FiyatMin,
+        fiyatMax = filter.FiyatMax,
+        puanMin = filter.PuanMin,
+        egitim = filter.Egitim,
+        sonucTuru = filter.SonucTuru,
+        anaKategoriId = kok,
+        altKategoriId = kok == kat.Id ? (int?)null : kat.Id
+    });
+    <li class="kategori-item">
+        <div class="kategori-ust-satır d-flex align-items-center gap-1 flex-wrap">
+            <a href="@katUrl" class="kategori-link flex-grow-1 min-w-0 @(isSelected ? "fw-bold text-primary" : "")">
+                @kat.Ad <span class="kategori-sayi">(@kat.KursSayisi)</span>
+            </a>
+            @if (kat.AltKategoriler != null && kat.AltKategoriler.Count > 0)
+            {
+                var varsayilanAcik = level == 0;
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 flex-shrink-0 kategori-alt-toggle" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(varsayilanAcik ? "true" : "false")" aria-controls="@collapseId" title="Alt kategoriler">▾</button>
+            }
+        </div>
+        @if (kat.AltKategoriler != null && kat.AltKategoriler.Count > 0)
+        {
+            var varsayilanAcik = level == 0;
+            <ul class="kategori-alt collapse @(varsayilanAcik ? "show" : "")" id="@collapseId">
+                @Html.Partial("_CategoryTreeNode", kat.AltKategoriler, new ViewDataDictionary
+                {
+                    { "Filter", filter },
+                    { "HomeModel", homeModel },
+                    { "RootId", kok },
+                    { "Level", level + 1 }
+                })
+            </ul>
+        }
+    </li>
+}

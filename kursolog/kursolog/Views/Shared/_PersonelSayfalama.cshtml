@@ -1,0 +1,40 @@
+@model kursolog.Helpers.PersonelSayfalamaViewModel
+@if (Model != null && Model.ToplamKayit > 0)
+{
+    var ts = Model.ToplamSayfa;
+    var cur = Model.Sayfa;
+    <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="Sayfalama">
+        <div class="text-muted small">Toplam @Model.ToplamKayit kayıt · Sayfa @cur / @ts · Sayfa başına @Model.SayfaBoyutu</div>
+        @if (ts > 1)
+        {
+            <ul class="pagination pagination-sm mb-0">
+                @{
+                    var rvPrev = new System.Web.Routing.RouteValueDictionary(Model.RouteValues);
+                    rvPrev["sayfa"] = Math.Max(1, cur - 1);
+                }
+                <li class="page-item @(cur <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action(Model.ActionName, "Personel", rvPrev)">Önceki</a>
+                </li>
+                @{
+                    var windowStart = Math.Max(1, cur - 2);
+                    var windowEnd = Math.Min(ts, cur + 2);
+                }
+                @for (var p = windowStart; p <= windowEnd; p++)
+                {
+                    var rvP = new System.Web.Routing.RouteValueDictionary(Model.RouteValues);
+                    rvP["sayfa"] = p;
+                    <li class="page-item @(p == cur ? "active" : "")">
+                        <a class="page-link" href="@Url.Action(Model.ActionName, "Personel", rvP)">@p</a>
+                    </li>
+                }
+                @{
+                    var rvNext = new System.Web.Routing.RouteValueDictionary(Model.RouteValues);
+                    rvNext["sayfa"] = Math.Min(ts, cur + 1);
+                }
+                <li class="page-item @(cur >= ts ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action(Model.ActionName, "Personel", rvNext)">Sonraki</a>
+                </li>
+            </ul>
+        }
+    </nav>
+}

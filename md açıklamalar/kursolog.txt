@@ -1,0 +1,44 @@
+Kursolog (Sayfa Hiyerarşisi)
+├── 🏠 Ana Sayfa (Home)
+│   ├── 🖼️ Hero & Arama (Slogan + "PERSONEL GİRİŞ" kontrolü)
+│   ├── 🔄 Hero Carousel (10sn otomatik döngü)
+│   ├── ⭐ Popüler Kurslar (Puan >= 4.8)
+│   └── 💡 Sizin İçin Önerilenler
+│
+├── 🔍 Kurs Keşif (Discovery)
+│   ├── 📑 Kurs Listesi (Kategori/Tür/Online Filtreleri)
+│   │   └── 📁 Kategori Sidebar (Kurs sayıları ile)
+│   ├── 🔎 Arama Sonuçları (q parametresi & Boş State yönetimi)
+│   └── 📖 Kurs Detay Sayfası (EKLEME)
+│       ├── ℹ️ Kurs İçeriği & Müfredat
+│       ├── 👨‍🏫 Eğitmen/Kurum Bilgisi
+│       ├── ⭐ Değerlendirmeler & Yorumlar
+│       └── 🛒 "Sepete Ekle" Butonu
+│
+├── 🛒 Satın Alım Akışı (EKLEME)
+│   ├── 🛍️ Sepetim Sayfası (Eklenen kursların listesi)
+│   ├── 💳 Ödeme Sayfası (Kredi Kartı / Iyzico vb. entegrasyonu)
+│   └── 🧾 Sipariş Onay (Başarı/Hata mesajları)
+│
+├── 👤 Öğrenci Paneli (EKLEME)
+│   ├── 📚 Kurslarım (Satın alınan kursların listesi)
+│   ├── ⚙️ Profil Ayarları (Bilgi güncelleme, Şifre değiştirme)
+│   └── 📜 Sertifikalarım (Tamamlanan eğitimler)
+│
+├── 🔐 Kimlik Yönetimi (Auth)
+│   ├── 👤 Giriş (Öğrenci/Kurum sekmeli)
+│   ├── 📝 Kayıt (Öğrenci)
+│   ├── 🏢 Kurum Başvurusu
+│   └── 🔑 Şifremi Unuttum
+│
+├── 🛠️ Yönetim Paneli (Admin/Staff)
+│   ├── 📊 Dashboard (Genel İstatistikler)
+│   ├── 📅 Planlama & Takvim
+│   ├── 👨‍🎓 Öğrenci Yönetimi (Aktif/Pasif yapma)
+│   ├── 🏫 Kurum Yönetimi (Onaylama/Reddetme)
+│   └── 👥 Personel Yetkilendirme
+│
+└── 🧱 Global Bileşenler
+    ├── 🔝 Header (Sticky + Hamburger Menü + Kullanıcı Menüsü)
+    ├── 🔚 Footer (3 Sütun: Kurumsal, Kategoriler, Destek)
+    └── 🃏 Kurs Kartı (Online Badge, Puan, Fiyat/İndirim

@@ -1,0 +1,21 @@
+@{
+    var items = ViewBag.PersonelBreadcrumb as IList<kursolog.Helpers.PersonelBreadcrumbItem>;
+}
+@if (items != null && items.Count > 0)
+{
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0 small">
+            @foreach (var it in items)
+            {
+                if (!string.IsNullOrEmpty(it.Url))
+                {
+                    <li class="breadcrumb-item"><a href="@it.Url">@it.Text</a></li>
+                }
+                else
+                {
+                    <li class="breadcrumb-item active" aria-current="page">@it.Text</li>
+                }
+            }
+        </ol>
+    </nav>
+}

@@ -1,0 +1,48 @@
+@model kursolog.Controllers.UrunYetkiliKurumlarViewModel
+@{
+    ViewBag.Title = "Ürün yetkili kurumlar";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h2 class="h5 mb-1">@Model.UrunAd</h2>
+            <p class="small text-muted mb-0">Ürün #@Model.UrunId · Aktif yetki verilen kurumlar</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Urunler", "Personel")">Ürün listesine dön</a>
+    </div>
+
+    <div class="card modüle-card">
+        <div class="card-body p-0">
+            @if (Model.Kurumlar.Count == 0)
+            {
+                <div class="p-4 empty-state">Bu ürün için aktif kurum yetkisi bulunmuyor.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table data-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Kurum</th>
+                                <th class="text-end">Ürün izinleri</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var k in Model.Kurumlar)
+                            {
+                                <tr>
+                                    <td><strong>@k.KurumAd</strong></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("KurumUrunIzinleri", "Personel", new { kurumId = k.KurumId, q = Model.UrunAd })">İzin sayfası</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

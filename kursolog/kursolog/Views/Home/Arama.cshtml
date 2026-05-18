@@ -1,0 +1,161 @@
+@model kursolog.Controllers.HomeIndexViewModel
+@using System.Globalization
+@using System.Collections.Generic
+@{
+    ViewBag.Title = "Arama";
+    var ci = CultureInfo.InvariantCulture;
+    var search = Model.SearchResults ?? new kursolog.Controllers.SearchResultsViewModel();
+    var filter = Model.SearchFilter ?? new kursolog.Controllers.SearchFilterState();
+    var totalResults = (search.Courses != null ? search.Courses.Count : 0) + (search.Institutions != null ? search.Institutions.Count : 0);
+}
+
+<style>
+    .arama-shell {
+        --arama-sticky-top: 92px;
+    }
+    .arama-filter-sticky {
+        position: sticky;
+        top: var(--arama-sticky-top);
+        z-index: 2;
+    }
+    .arama-filter-sticky .kategori-filtre-card {
+        border-radius: 18px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbf8ff 100%);
+        box-shadow: 0 14px 35px rgba(56, 20, 96, 0.12);
+        border: 1px solid rgba(140, 90, 200, 0.16);
+        overflow: hidden;
+    }
+    .arama-filter-sticky .kategori-filtre-card::before {
+        content: "";
+        display: block;
+        height: 4px;
+        background: linear-gradient(90deg, #7a3df0, #b07cff);
+    }
+    .arama-filter-sticky .kategori-filtre-form .form-control,
+    .arama-filter-sticky .kategori-filtre-form .form-select {
+        border-radius: 10px;
+        border-color: #dfd3f6;
+    }
+    .arama-filter-sticky .kategori-filtre-form .btn-primary {
+        border-radius: 10px;
+        box-shadow: 0 8px 20px rgba(92, 35, 170, 0.22);
+    }
+    @@media (max-width: 991.98px) {
+        .arama-filter-sticky {
+            position: static;
+            top: auto;
+        }
+    }
+</style>
+
+<div class="container py-3 py-lg-4 arama-shell">
+    <div class="row g-4 align-items-start">
+        <aside class="col-12 col-lg-3">
+            <div class="arama-filter-sticky">
+                @Html.Partial("_SearchFilters", filter, new ViewDataDictionary
+                {
+                    { "FormId", "katFiltForm" },
+                    { "Title", "Arama filtreleri" },
+                    { "Subtitle", "Dar sol panel; sonuçlar sagda genis alanda." },
+                    { "FormAction", Url.Action("Ara", "Home") },
+                    { "ResetUrl", Url.Action("Ara", "Home", new { q = filter.Query }) },
+                    { "AnaKategoriSecenekleri", Model.Kategoriler },
+                    { "KurumSecenekleri", filter.KurumSecenekleri }
+                })
+            </div>
+        </aside>
+        <div class="col-12 col-lg-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                    <h2 class="h4 fw-bold mb-1">Arama sonuçlari</h2>
+                    <p class="small text-muted mb-0">@totalResults sonuç gösteriliyor. (@search.TotalCourseCount kurs, @search.TotalInstitutionCount kurum)</p>
+                </div>
+                <form method="get" action="@Url.Action("Ara", "Home")" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="q" value="@filter.Query" />
+                    <input type="hidden" name="sehir" value="@filter.Sehir" />
+                    <input type="hidden" name="ilce" value="@filter.Ilce" />
+                    <input type="hidden" name="lat" value="@(filter.Lat.HasValue ? filter.Lat.Value.ToString(ci) : "")" />
+                    <input type="hidden" name="lng" value="@(filter.Lng.HasValue ? filter.Lng.Value.ToString(ci) : "")" />
+                    <input type="hidden" name="fiyatMin" value="@(filter.FiyatMin.HasValue ? filter.FiyatMin.Value.ToString("0.##", ci) : "")" />
+                    <input type="hidden" name="fiyatMax" value="@(filter.FiyatMax.HasValue ? filter.FiyatMax.Value.ToString("0.##", ci) : "")" />
+                    <input type="hidden" name="puanMin" value="@(filter.PuanMin.HasValue ? filter.PuanMin.Value.ToString() : "")" />
+                    <input type="hidden" name="egitim" value="@filter.Egitim" />
+                    <input type="hidden" name="sonucTuru" value="@filter.SonucTuru" />
+                    <input type="hidden" name="anaKategoriId" value="@(filter.AnaKategoriId.HasValue ? filter.AnaKategoriId.Value.ToString() : "")" />
+                    <input type="hidden" name="altKategoriId" value="@(filter.AltKategoriId.HasValue ? filter.AltKategoriId.Value.ToString() : "")" />
+                    <input type="hidden" name="kurumId" value="@(filter.KurumId.HasValue ? filter.KurumId.Value.ToString() : "")" />
+                    <label class="small text-muted mb-0" for="siralamaSecimi">Sirala:</label>
+                    <select name="siralama" id="siralamaSecimi" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="default" @(filter.Siralama == "default" ? "selected" : null)>Varsayilan</option>
+                        <option value="fiyat_artan" @(filter.Siralama == "fiyat_artan" ? "selected" : null)>Fiyat (artan)</option>
+                        <option value="fiyat_azalan" @(filter.Siralama == "fiyat_azalan" ? "selected" : null)>Fiyat (azalan)</option>
+                        <option value="puan" @(filter.Siralama == "puan" ? "selected" : null)>Puana gore</option>
+                    </select>
+                </form>
+            </div>
+
+            @if (search.Courses.Count == 0 && search.Institutions.Count == 0)
+            {
+                <div class="alert alert-info">Aramanızla eşleşen kurs veya kurum bulunamadı.</div>
+            }
+            else
+            {
+                if (search.Courses.Count > 0)
+                {
+                    <section class="home-section mb-4" id="search-courses">
+                        <h3 class="section-title mb-2">Kurs sonuçlari</h3>
+                        <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row">
+                            @foreach (var kurs in search.Courses)
+                            {
+                                <div class="col d-flex">
+                                    @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                if (search.Institutions.Count > 0)
+                {
+                    <section class="home-section mb-2" id="search-institutions">
+                        <h3 class="section-title mb-2">Kurum sonuçlari</h3>
+                        <div class="row g-2 g-md-3 row-cols-1 row-cols-lg-2">
+                            @foreach (var kurum in search.Institutions)
+                            {
+                                <div class="col">
+                                    @Html.Partial("_KurumKartSearch", kurum)
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        function formatRemaining(ms) {
+            if (ms <= 0) return "Kalan süre: Sona erdi";
+            var totalSeconds = Math.floor(ms / 1000);
+            var days = Math.floor(totalSeconds / 86400);
+            var hours = Math.floor((totalSeconds % 86400) / 3600);
+            var minutes = Math.floor((totalSeconds % 3600) / 60);
+            var seconds = totalSeconds % 60;
+            var hh = String(hours).padStart(2, "0");
+            var mm = String(minutes).padStart(2, "0");
+            var ss = String(seconds).padStart(2, "0");
+            return "Kalan süre: " + (days > 0 ? (days + "g " + hh + ":" + mm + ":" + ss) : (hh + ":" + mm + ":" + ss));
+        }
+        function updateAramaAuctionCountdowns() {
+            document.querySelectorAll("[data-arama-kurs-auction-countdown]").forEach(function (el) {
+                var target = el.getAttribute("data-target-utc");
+                if (!target) return;
+                el.textContent = formatRemaining(new Date(target).getTime() - Date.now());
+            });
+        }
+        updateAramaAuctionCountdowns();
+        setInterval(updateAramaAuctionCountdowns, 1000);
+    })();
+</script>

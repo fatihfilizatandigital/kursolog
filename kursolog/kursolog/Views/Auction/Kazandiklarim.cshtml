@@ -1,0 +1,43 @@
+@model List<kursolog.Models.AuctionStudentListItemViewModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kazandiklarim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    var items = Model ?? new List<kursolog.Models.AuctionStudentListItemViewModel>();
+}
+
+<div class="ogrenci-panel-card">
+    <span class="ogrenci-sidebar-label">Kazandiklarim</span>
+    <h2 class="ogrenci-card-title">Kazandiginiz açık artirmalar</h2>
+    @if (items.Count == 0)
+    {
+        <p class="ogrenci-card-text mb-0">Sonuçlanmis ve sizin kazandiginiz bir açık artirma bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="ogrenci-course-grid mt-3">
+            @foreach (var item in items)
+            {
+                var a = item.Auction;
+                <article class="ogrenci-course-card">
+                    <div class="ogrenci-course-card-body">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <span class="badge bg-success">Kazandiniz</span>
+                            <span class="badge bg-light text-dark border">@a.DurumText</span>
+                        </div>
+                        <h3 class="ogrenci-card-title">@a.Baslik</h3>
+                        <div class="ogrenci-summary-list">
+                            <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Teklifiniz</span><strong>@(item.BenimEnYuksekTeklifim.HasValue ? "₺" + item.BenimEnYuksekTeklifim.Value.ToString("0.##") : "-")</strong></div>
+                            <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Iade / mahsup</span><strong>@AuctionHelper.GetIadeDurumText(item.IadeDurumu)</strong></div>
+                            <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Aciklanma</span><strong>@(a.AciklanmaTarihi.HasValue ? a.AciklanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                        </div>
+                        <div class="ogrenci-course-actions mt-3">
+                            <a href="@AuctionHelper.GetPublicUrl(Url, a.Slug, a.AuctionId)" class="btn btn-sm btn-outline-warning">Sonuç sayfası</a>
+                            <a href="@KursSlugHelper.GetPublicUrl(Url, a.KursSlug, a.KursId)" class="btn btn-sm btn-outline-secondary">Kurs sayfası</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

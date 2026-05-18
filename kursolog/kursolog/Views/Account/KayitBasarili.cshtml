@@ -1,0 +1,72 @@
+@{
+    ViewBag.Title = "Kayıt Başarılı";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var bekleyenDoğrulamaEmail = TempData["BekleyenDoğrulamaEmail"] as string;
+    var doğrulamaTekrarBeklemeSn = TempData["DoğrulamaTekrarBeklemeSn"] != null ? Convert.ToInt32(TempData["DoğrulamaTekrarBeklemeSn"]) : 0;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-body p-4 text-center">
+                    <h1 class="h3 mb-2 text-success">Kayıt Başarılı</h1>
+                    <p class="text-muted mb-3">Hesabınız oluşturuldu. Giriş yapmadan önce e-posta adresinize gelen doğrulama bağlantısına tıklayın.</p>
+                    @if (TempData["KayıtUyari"] != null)
+                    {
+                        <div class="alert alert-warning text-start small">
+                            @TempData["KayıtUyari"]
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(bekleyenDoğrulamaEmail))
+                    {
+                        <div class="alert alert-warning text-start small">
+                            <strong>Doğrulama bekleniyor:</strong> @bekleyenDogrulamaEmail
+                            @using (Html.BeginForm("EmailDogrulamaTekrarGonder", "Account", FormMethod.Post, new { @class = "mt-3 mb-0" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="email" value="@bekleyenDogrulamaEmail" />
+                                <input type="hidden" name="kaynak" value="kayıt" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary js-resend-button" @(dogrulamaTekrarBeklemeSn > 0 ? "disabled" : null)>
+                                    Kodu tekrar gonder
+                                </button>
+                                <div class="mt-2 text-muted js-resend-counter" data-remaining="@dogrulamaTekrarBeklemeSn">
+                                    @if (doğrulamaTekrarBeklemeSn > 0)
+                                    {
+                                        <text>Yeni kod için kalan süre: <span>@dogrulamaTekrarBeklemeSn</span> sn</text>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    <a href="@Url.Action("Login", "Account", new { tab = "giriş" })" class="btn btn-primary">Giriş ekranına dön</a>
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary ms-2">Ana Sayfa</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var counters = document.querySelectorAll('.js-resend-counter');
+        for (var i = 0; i < counters.length; i++) {
+            var counter = counters[i];
+            var remaining = parseInt(counter.getAttribute('data-remaining') || '0', 10);
+            if (!remaining || remaining <= 0) continue;
+            var button = counter.parentElement.querySelector('.js-resend-button');
+            var valueNode = counter.querySelector('span');
+            var tick = function () {
+                remaining--;
+                if (remaining <= 0) {
+                    counter.textContent = 'Yeni kod isteyebilirsiniz.';
+                    if (button) button.removeAttribute('disabled');
+                    return;
+                }
+                if (valueNode) valueNode.textContent = remaining;
+                window.setTimeout(tick, 1000);
+            };
+            window.setTimeout(tick, 1000);
+        }
+    })();
+</script>

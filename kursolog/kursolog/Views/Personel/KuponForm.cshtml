@@ -1,0 +1,206 @@
+@model kursolog.Controllers.KuponFormViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = Model.Id.HasValue ? "Kupon duzenle" : "Yeni kupon";
+    var actionName = Model.Id.HasValue ? "KuponDuzenle" : "KuponEkle";
+    Func<DateTime?, string> ToLocalDt = d => d.HasValue ? d.Value.ToLocalTime().ToString("yyyy-MM-ddTHH:mm") : "";
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-warning">@TempData["PersonelMesaj"]</div>
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@err.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+<form method="post" action="@Url.Action(actionName, "Personel")">
+    @Html.AntiForgeryToken()
+    @if (Model.Id.HasValue) { <input type="hidden" name="Id" value="@Model.Id" /> }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Temel bilgiler</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Kod</label>
+                            <input type="text" name="Kod" class="form-control" value="@Model.Kod" placeholder="Otomatik olustur" maxlength="40" />
+                            <small class="text-muted">Bos birakirsaniz otomatik atanir.</small>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Kupon adi *</label>
+                            <input type="text" name="Ad" class="form-control" value="@Model.Ad" required maxlength="120" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Aciklama</label>
+                            <textarea name="Aciklama" rows="2" class="form-control" maxlength="500">@Model.Aciklama</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Indirim</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Tip</label>
+                            <select name="IndirimTipi" class="form-select">
+                                <option value="1" @(Model.IndirimTipi == KuponIndirimTipi.Yuzde ? "selected=\"selected\"" : "")>Yuzde (%)</option>
+                                <option value="2" @(Model.IndirimTipi == KuponIndirimTipi.Tutar ? "selected=\"selected\"" : "")>Sabit tutar (TL)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Deger *</label>
+                            <input type="number" step="0.01" name="IndirimDeger" class="form-control" value="@Model.IndirimDeger" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Maks indirim tavani (TL)</label>
+                            <input type="number" step="0.01" name="MaxIndirimTavanTry" class="form-control" value="@(Model.MaxIndirimTavanTry.HasValue ? Model.MaxIndirimTavanTry.Value.ToString() : "")" />
+                            <small class="text-muted">Yalniz % indirimde uygulanir.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Minimum sepet tutari (TL)</label>
+                            <input type="number" step="0.01" name="MinSepetTutarTry" class="form-control" value="@(Model.MinSepetTutarTry.HasValue ? Model.MinSepetTutarTry.Value.ToString() : "")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Finansman</label>
+                            <select name="Finansman" class="form-select" @(Model.KurumFinansmanKilitli ? "disabled=\"disabled\"" : "")>
+                                <option value="1" @(Model.Finansman == KuponFinansman.Kurum ? "selected=\"selected\"" : "")>Kurum (ilan sahibinden duser)</option>
+                                <option value="2" @(Model.Finansman == KuponFinansman.Platform ? "selected=\"selected\"" : "")>Platform (kurum tam alir)</option>
+                            </select>
+                            @if (Model.KurumFinansmanKilitli)
+                            {
+                                <input type="hidden" name="Finansman" value="@Model.Finansman" />
+                            }
+                        </div>
+                        @if (Model.KurumFinansmanKilitli && Model.OlusturanKurumId.HasValue)
+                        {
+                            <input type="hidden" name="OlusturanKurumId" value="@Model.OlusturanKurumId" />
+                        }
+                        else if (!Model.KurumFinansmanKilitli)
+                        {
+                            <div class="col-md-4">
+                                <label class="form-label">Olusturan kurum (opsiyonel)</label>
+                                <select name="OlusturanKurumId" class="form-select">
+                                    <option value="">-- Yok --</option>
+                                    @foreach (var k in Model.Kurumlar)
+                                    {
+                                        <option value="@k.Id" @(Model.OlusturanKurumId == k.Id ? "selected=\"selected\"" : "")>@k.Ad</option>
+                                    }
+                                </select>
+                                <small class="text-muted">Finansman=Kurum oldugunda bu kurumdan duser.</small>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Tarih ve limitler</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Baslangic</label>
+                            <input type="datetime-local" name="BaslangicUtc" class="form-control" value="@ToLocalDt(Model.BaslangicUtc)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Bitis</label>
+                            <input type="datetime-local" name="BitisUtc" class="form-control" value="@ToLocalDt(Model.BitisUtc)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Toplam kullanim limiti</label>
+                            <input type="number" name="ToplamKullanimLimit" class="form-control" value="@(Model.ToplamKullanimLimit.HasValue ? Model.ToplamKullanimLimit.Value.ToString() : "")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kullanici basina limit</label>
+                            <input type="number" name="KullaniciBasiLimit" class="form-control" value="@(Model.KullaniciBasiLimit.HasValue ? Model.KullaniciBasiLimit.Value.ToString() : "")" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Kapsam</h2></div>
+                <div class="card-body">
+                    <p class="text-muted small">Hicbir hedef secmezseniz tum ilanlara uygulanir. Hedef seciminde OR mantigi calisir.</p>
+                    <div class="row g-3">
+                        @if (!Model.KurumFinansmanKilitli)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label">Kurumlar</label>
+                                <select name="SeciliKurumIds" class="form-select" multiple size="6">
+                                    @foreach (var u in Model.Kurumlar)
+                                    {
+                                        <option value="@u.Id" @(Model.SeciliKurumIds.Contains(u.Id) ? "selected=\"selected\"" : "")>@u.Ad</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        <div class="col-md-6">
+                            <label class="form-label">Kategoriler</label>
+                            <select name="SeciliKategoriIds" class="form-select" multiple size="6">
+                                @foreach (var k in Model.Kategoriler)
+                                {
+                                    <option value="@k.Id" @(Model.SeciliKategoriIds.Contains(k.Id) ? "selected=\"selected\"" : "")>@k.Ad</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Ilanlar (son 500)</label>
+                            <select name="SeciliIlanIds" class="form-select" multiple size="6">
+                                @foreach (var il in Model.Ilanlar)
+                                {
+                                    <option value="@il.Id" @(Model.SeciliIlanIds.Contains(il.Id) ? "selected=\"selected\"" : "")>#@il.Id - @il.Ad</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Panel ve banner</h2></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input type="hidden" name="KullaniciAktifEdebilir" value="false" />
+                        <input class="form-check-input" type="checkbox" name="KullaniciAktifEdebilir" value="true" id="kullaniciAktifEdebilir" @(Model.KullaniciAktifEdebilir ? "checked" : "") />
+                        <label class="form-check-label" for="kullaniciAktifEdebilir">Ogrenciler panelden aktive edebilsin</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input type="hidden" name="Gizli" value="false" />
+                        <input class="form-check-input" type="checkbox" name="Gizli" value="true" id="gizli" @(Model.Gizli ? "checked" : "") />
+                        <label class="form-check-label" for="gizli">Gizli (sadece kod ile aktive)</label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input type="hidden" name="Aktif" value="false" />
+                        <input class="form-check-input" type="checkbox" name="Aktif" value="true" id="aktifSwitch" @(Model.Aktif ? "checked" : "") />
+                        <label class="form-check-label" for="aktifSwitch">Aktif</label>
+                    </div>
+                    <div>
+                        <label class="form-label">Banner metni</label>
+                        <input type="text" name="BannerMetin" class="form-control" maxlength="200" value="@Model.BannerMetin" placeholder="Bos birakirsa Ad + indirim gosterilir" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">@(Model.Id.HasValue ? "Guncelle" : "Olustur")</button>
+                <a href="@Url.Action("Kuponlar", "Personel")" class="btn btn-outline-secondary">Iptal</a>
+            </div>
+        </div>
+    </div>
+</form>

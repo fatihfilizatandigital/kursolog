@@ -1,0 +1,18 @@
+@{
+    ViewBag.Title = "Yetkisiz Erişim";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="card modüle-card mx-auto" style="max-width: 760px;">
+        <div class="card-body text-center py-5">
+            <div class="soft-badge soft-badge-red mb-3">403</div>
+            <h2 class="h4 mb-2">Bu modüle erişim yetkiniz yok</h2>
+            <p class="text-muted mb-4">Rol veya yetki ataması yapılmadan bu ekrana erişemezsiniz. Gerekliyse bir admin üzerinden size uygun rol eklenebilir.</p>
+            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                <a class="btn btn-primary" href="@Url.Action("Index", "Personel")">Dashboard'a Dön</a>
+                <a class="btn btn-outline-secondary" href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "Personel"))">Önceki Sayfaya Git</a>
+            </div>
+        </div>
+    </div>
+</div>

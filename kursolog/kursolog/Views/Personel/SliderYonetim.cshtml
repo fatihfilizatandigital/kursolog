@@ -1,0 +1,135 @@
+@model kursolog.Controllers.SliderYonetimViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Slider yonetimi";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = k => System.Array.Exists(yetkiler, x => string.Equals(x, k, StringComparison.OrdinalIgnoreCase));
+    var yazabilir = hasYetki(YetkiKodlari.SliderYonetimYaz);
+    var onaylayabilir = hasYetki(YetkiKodlari.SliderYonetimOnayla);
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["PersonelMesaj"]</div>
+}
+
+<div class="modüle-card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h5 mb-0">Slider kampanyalari</h2>
+            <small class="text-muted">@Model.Kampanyalar.Count kayit</small>
+        </div>
+        <div class="d-flex gap-2">
+            @if (yazabilir)
+            {
+                <a class="btn btn-primary btn-sm" href="@Url.Action("SliderEkle", "Personel")">Yeni personel slider</a>
+            }
+            @if (onaylayabilir)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("VitrinSliderTalepleri", "Personel")">Bekleyen kurum talepleri</a>
+            }
+        </div>
+    </div>
+    <div class="card-body">
+        @if (!Model.TabloHazir || !Model.YeniKolonlarHazir)
+        {
+            <div class="empty-state">Slider altyapisi eksik. <code>App_Data/029, 030, 043</code> SQL betiklerini calistirin.</div>
+        }
+        else if (Model.Kampanyalar.Count == 0)
+        {
+            <div class="empty-state">Henuz hicbir slider kampanyasi yok.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Gorsel</th>
+                            <th>Baslik / Kurs</th>
+                            <th>Olusturan</th>
+                            <th>Hedef</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th>Ucret</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in Model.Kampanyalar)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(k.SliderGorselUrl))
+                                    {
+                                        <img src="@AppPathHelper.ResolveUrl(Url, k.SliderGorselUrl)" alt="" style="width:80px;height:50px;object-fit:cover;border-radius:6px;" />
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@(string.IsNullOrWhiteSpace(k.Baslik) ? "(baslik yok)" : k.Baslik)</div>
+                                    <small class="text-muted">@(string.IsNullOrWhiteSpace(k.KursAd) ? "" : (k.KursAd + " · ")) @k.KurumAd</small>
+                                    @if (!string.IsNullOrWhiteSpace(k.YonlendirmeUrl))
+                                    {
+                                        <div class="small"><a href="@k.YonlendirmeUrl" target="_blank">@k.YonlendirmeUrl</a></div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (k.OlusturanRol == VitrinKampanyaOlusturanRol.Personel)
+                                    {
+                                        <span class="badge bg-info">Personel</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Kurum</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (k.HedefTip == VitrinKampanyaHedefTip.TumTurkiye)
+                                    {
+                                        <span class="badge bg-success">Tum TR</span>
+                                    }
+                                    else
+                                    {
+                                        var liste = string.Join(", ", VitrinKampanyaHelper.ParseHedefKodlar(k.HedefKodlarJson));
+                                        var tip = k.HedefTip == VitrinKampanyaHedefTip.Sehir ? "Sehir" : "Ilce";
+                                        <span class="badge bg-warning text-dark">@tip</span>
+                                        <div class="small text-muted">@liste</div>
+                                    }
+                                </td>
+                                <td><small>@k.BaslangicUtc.ToLocalTime().ToString("dd.MM.yyyy") - @k.BitisUtc.ToLocalTime().ToString("dd.MM.yyyy")</small></td>
+                                <td>
+                                    @{
+                                        string durumMetin;
+                                        string durumKlas;
+                                        switch (k.Durum)
+                                        {
+                                            case VitrinKampanyaDurumlari.Yayinda: durumMetin = "Yayinda"; durumKlas = "bg-success"; break;
+                                            case VitrinKampanyaDurumlari.Beklemede: durumMetin = "Bekliyor"; durumKlas = "bg-warning text-dark"; break;
+                                            case VitrinKampanyaDurumlari.Reddedildi: durumMetin = "Reddedildi"; durumKlas = "bg-danger"; break;
+                                            default: durumMetin = "?"; durumKlas = "bg-secondary"; break;
+                                        }
+                                    }
+                                    <span class="badge @durumKlas">@durumMetin</span>
+                                    @if (k.OdendiMi) { <span class="badge bg-light text-dark border ms-1">Odendi</span> }
+                                </td>
+                                <td>@k.Tutar.ToString("0.##") TL</td>
+                                <td class="text-end text-nowrap">
+                                    @if (yazabilir && k.OlusturanRol == VitrinKampanyaOlusturanRol.Personel)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("SliderDuzenle", "Personel", new { id = k.Id })">Duzenle</a>
+                                        using (Html.BeginForm("SliderSil", "Personel", new { id = k.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Sliderı silmek istiyor musunuz?');">Sil</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

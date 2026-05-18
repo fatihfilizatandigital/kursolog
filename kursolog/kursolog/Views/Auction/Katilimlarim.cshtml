@@ -1,0 +1,60 @@
+@model List<kursolog.Models.AuctionStudentListItemViewModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Açık artırmalarim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    var items = Model ?? new List<kursolog.Models.AuctionStudentListItemViewModel>();
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Toplam katilim</span><p class="ogrenci-kpi-value">@items.Count</p></div>
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Aktif</span><p class="ogrenci-kpi-value">@items.Count(x => x.KatilimDurumu == kursolog.Models.AuctionKatilimDurumlari.Aktif)</p></div>
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Kazandigim</span><p class="ogrenci-kpi-value">@items.Count(x => x.KatilimDurumu == kursolog.Models.AuctionKatilimDurumlari.Kazandi)</p></div>
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Iade bekleyen</span><p class="ogrenci-kpi-value">@items.Count(x => x.IadeDurumu == kursolog.Models.AuctionIadeDurumlari.Bekliyor)</p></div>
+</div>
+
+@if (TempData["AuctionMesaj"] != null)
+{
+    <div class="alert alert-info" role="alert">@TempData["AuctionMesaj"]</div>
+}
+
+@if (items.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz katildiginiz açık artirma yok</h2>
+        <p class="ogrenci-empty-text">Ana sayfadaki spotlight kartlarindan veya kurs detaylarindan yeni bir açık artirmaya katilabilirsiniz.</p>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var item in items)
+        {
+            var a = item.Auction;
+            <article class="ogrenci-course-card">
+                @if (!string.IsNullOrWhiteSpace(a.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, a.KapakGorsel)" class="ogrenci-course-image" alt="@a.Baslik" />
+                }
+                <div class="ogrenci-course-card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-warning text-dark">Açık artırma</span>
+                        <span class="badge bg-light text-dark border">@AuctionHelper.GetKatilimDurumText(item.KatilimDurumu)</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@a.Baslik</h2>
+                    <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(a.KisaAciklama) ? "Canli teklif ekranina giderek son durumu izleyin." : a.KisaAciklama)</p>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Durum</span><strong>@a.DurumText</strong></div>
+                        <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Benim en yuksek teklifim</span><strong>@(item.BenimEnYuksekTeklifim.HasValue ? "₺" + item.BenimEnYuksekTeklifim.Value.ToString("0.##") : "-")</strong></div>
+                        <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Depozito</span><strong>@(item.DepozitoOdendiMi ? "Odendi" : "Bekliyor")</strong></div>
+                        <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Iade</span><strong>@AuctionHelper.GetIadeDurumText(item.IadeDurumu)</strong></div>
+                    </div>
+                    <div class="ogrenci-course-actions mt-3">
+                        <a href="@AuctionHelper.GetPublicUrl(Url, a.Slug, a.AuctionId)" class="btn btn-sm btn-outline-warning">Detaya git</a>
+                        <a href="@KursSlugHelper.GetPublicUrl(Url, a.KursSlug, a.KursId)" class="btn btn-sm btn-outline-secondary">Kurs sayfası</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

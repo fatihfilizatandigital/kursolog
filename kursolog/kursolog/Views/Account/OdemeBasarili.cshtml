@@ -1,0 +1,24 @@
+@{
+    ViewBag.Title = "Ödeme Başarılı";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Ödeme tamamlandi";
+    ViewBag.StudentPageDescription = "Siparişiniz basariyla oluşturuldu. Kurslariniz artik hesabınizdan erisilebilir durumda.";
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarima git</a>
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <div class="ogrenci-empty-state">
+            <div class="ogrenci-success-icon">+</div>
+            <h2 class="ogrenci-empty-title">Ödemeniz basariyla tamamlandi</h2>
+            <p class="ogrenci-empty-text">Siparişiniz oluşturuldu. Sipariş numaraniz <strong>#@ViewBag.SiparişId</strong>. Satin aldiginiz kurslara artik hesabıniz uzerinden erisebilirsiniz.</p>
+            <div class="ogrenci-inline-actions justify-content-center">
+                <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarimi ac</a>
+                <a href="@Url.Action("OgrenciPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+            </div>
+        </div>
+    </div>
+</div>

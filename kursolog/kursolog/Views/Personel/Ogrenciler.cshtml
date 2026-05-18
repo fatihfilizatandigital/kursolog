@@ -1,0 +1,102 @@
+@model kursolog.Controllers.OgrenciListViewModel
+@{
+    ViewBag.Title = "Öğrenciler";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Öğrenci</div>
+            <div class="summary-card-value">@Model.ToplamOgrenci</div>
+            <div class="summary-card-note">Filtre sonrası öğrenci listesi.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Aktif</div>
+            <div class="summary-card-value">@Model.AktifOgrenci</div>
+            <div class="summary-card-note">Giriş yapabilen öğrenciler.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Kurssuz</div>
+            <div class="summary-card-value">@Model.KurssuzOgrenci</div>
+            <div class="summary-card-note">Henüz satın alma yapmamış kullanıcılar.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Ogrenciler", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-5">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" name="q" value="@Model.AramaMetni" placeholder="Ad veya e-posta" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="aktif">
+                        <option value="">Tümü</option>
+                        <option value="true" @(Model.Aktif.HasValue && Model.Aktif.Value ? "selected" : "")>Aktif</option>
+                        <option value="false" @(Model.Aktif.HasValue && !Model.Aktif.Value ? "selected" : "")>Pasif</option>
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small">Sıralama</label>
+                    <select class="form-select" name="siralama">
+                        <option value="ad" @(Model.Siralama == "ad" ? "selected" : "")>Ada göre</option>
+                        <option value="kurs_desc" @(Model.Siralama == "kurs_desc" ? "selected" : "")>Kurs sayısı yüksekten</option>
+                        <option value="kurs_asc" @(Model.Siralama == "kurs_asc" ? "selected" : "")>Kurs sayısı düşükten</option>
+                    </select>
+                </div>
+                <div class="col-lg-12 d-flex gap-2 justify-content-end flex-wrap">
+                    <a class="btn btn-outline-success" href="@Url.Action("OgrencilerCsv", "Personel", new { q = Model.AramaMetni, aktif = Model.Aktif, siralama = Model.Siralama })">CSV indir</a>
+                    <button class="btn btn-primary" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Ogrenciler", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="card modüle-card">
+        <div class="card-header">
+            <h2 class="h5 mb-1">Öğrenci Listesi</h2>
+            <p class="small text-muted mb-0">Kurs yoğunluğunu görerek destek veya büyüme aksiyonu planlayın.</p>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Ogrenciler.Count == 0)
+            {
+                <div class="p-3">
+                    <div class="empty-state">Filtreye uygun öğrenci bulunamadı.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table data-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Ad Soyad</th>
+                                <th>E-posta</th>
+                                <th>Kurs Sayısı</th>
+                                <th>Durum</th>
+                                <th class="text-end">Detay</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.Ogrenciler)
+                            {
+                                <tr>
+                                    <td><strong>@o.AdSoyad</strong></td>
+                                    <td>@o.Email</td>
+                                    <td>@o.KursSayisi</td>
+                                    <td><span class="soft-badge @(o.Aktif ? "soft-badge-green" : "soft-badge-red")">@(o.Aktif ? "Aktif" : "Pasif")</span></td>
+                                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="@Url.Action("OgrenciDetay", "Personel", new { id = o.Id })">Aç</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @Html.Partial("_PersonelSayfalama", Model.Sayfalama)
+        </div>
+    </div>
+</div>

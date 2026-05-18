@@ -1,0 +1,118 @@
+@model kursolog.Controllers.KurumKursOgrencileriViewModel
+@{
+    ViewBag.Title = "Kurs öğrencileri";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Kurs ogrencileri";
+    ViewBag.KurumPageDescription = "Kayitli ogrencileri ve kurs bazli mesajlasma akislarini tek listeden yonetin.";
+    ViewBag.KurumPageKicker = Model.KursAd;
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumKursDetay", "Account", new { id = Model.KursId })" class="btn btn-outline-secondary">Kurs detayina don</a>
+    <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-primary">Tum kurslar</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Kayitli ogrenci</span>
+        <p class="ogrenci-kpi-value">@Model.Ogrenciler.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Mesajlasma hazir</span>
+        <p class="ogrenci-kpi-value">@(Model.MesajTablosuHazir ? "Evet" : "Hayir")</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Okunmamis</span>
+        <p class="ogrenci-kpi-value">@Model.Ogrenciler.Sum(x => x.OkunmamisKurumaMesaj)</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+    @if (TempData["KurumKursMesaj"] != null)
+    {
+        <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+    }
+
+    @if (!Model.MesajTablosuHazir)
+    {
+        <div class="alert alert-warning small">
+            Sistem içi mesajlaşma için veritabanında <code>App_Data/004_Kurum_KursOgrenci_Mesaj.sql</code> betiğini çalıştırın. E-posta ve telefon ile dış iletişim aşağıdaki listeden kullanılabilir.
+        </div>
+    }
+
+    <div class="ogrenci-panel-card">
+        <span class="ogrenci-sidebar-label">Kayit listesi</span>
+        <h2 class="ogrenci-card-title">Ogrenci dizini</h2>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Öğrenci</th>
+                        <th>E-posta</th>
+                        <th>Telefon</th>
+                        <th>Kayıt</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Ogrenciler.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">Bu kursa kayıtlı öğrenci yok.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var o in Model.Ogrenciler)
+                        {
+                            var adTam = o.Ad + " " + o.Soyad;
+                            <tr>
+                                <td class="fw-medium">@adTam</td>
+                                <td class="small">
+                                    @if (!string.IsNullOrWhiteSpace(o.Email))
+                                    {
+                                        <a href="mailto:@o.Email">@o.Email</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @if (!string.IsNullOrWhiteSpace(o.Telefon))
+                                    {
+                                        <a href="tel:@o.Telefon.Replace(" ", "").Replace("(", "").Replace(")", "").Replace("-", "")">@o.Telefon</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="small text-nowrap">@o.SatinAlmaTarihi.ToString("dd.MM.yyyy")</td>
+                                <td class="text-end text-nowrap">
+                                    @if (Model.MesajTablosuHazir)
+                                    {
+                                        <a href="@Url.Action("KurumKursOgrenciSohbet", "Account", new { kursId = Model.KursId, ogrenciId = o.KullaniciId })" class="btn btn-sm btn-primary py-0">Mesaj</a>
+                                        <span class="badge bg-danger ms-1 @(o.OkunmamisKurumaMesaj > 0 ? "" : "d-none")">@o.OkunmamisKurumaMesaj</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Yonetim notu</span>
+            <h2 class="ogrenci-card-title">Ogrenci takibi</h2>
+            <ul class="ogrenci-list mb-0">
+                <li>Mesajlasma aktifse en yuksek okunmamis sayisina sahip ogrenciler once ele alinabilir.</li>
+                <li>E-posta ve telefon alanlari hizli geri donus veya destek akislarinda kullanilabilir.</li>
+                <li>Kurs detay ve soru ekranlari ile birlikte ilerlemek operasyonu hizlandirir.</li>
+            </ul>
+        </div>
+    </div>
+</div>

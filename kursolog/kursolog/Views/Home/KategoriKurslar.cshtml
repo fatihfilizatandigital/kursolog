@@ -1,0 +1,70 @@
+@model kursolog.Controllers.KategoriKurslarViewModel
+@using System.Globalization
+@using System.Web
+<script>window.kursologLocationNavigateStayOnPage = true;</script>
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var kurslar = Model.Kurslar ?? new List<kursolog.Controllers.KursKartModel>();
+    var filtreAction = Url.RouteUrl("KategoriKurslar", new { id = Model.KategoriId });
+    var filtreVm = new kursolog.Controllers.SearchFilterState
+    {
+        Query = Model.AramaMetni,
+        Sehir = Model.SecilenSehir,
+        Ilce = Model.SecilenIlce,
+        Lat = Model.YakinEnlem,
+        Lng = Model.YakinBoylam,
+        FiyatMin = Model.FiyatMin,
+        FiyatMax = Model.FiyatMax,
+        PuanMin = Model.PuanMin,
+        Egitim = Model.Egitim,
+        SonucTuru = "courses"
+    };
+}
+
+<div class="container kategori-kurslar-page px-2 px-sm-3 py-3 py-lg-4">
+    <nav class="mb-3" aria-label="Sayfa konumu">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none">Ana sayfa</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.KategoriAd</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 align-items-start">
+        <aside class="col-12 col-lg-4 col-xl-3">
+            <div class="sticky-lg-top">
+                @Html.Partial("_SearchFilters", filtreVm, new ViewDataDictionary
+                {
+                    { "FormId", "katFiltForm" },
+                    { "Title", Model.KategoriAd },
+                    { "Subtitle", "Bu kategorideki kursları aşağıdaki alanlarla daraltın." },
+                    { "FormAction", filtreAction },
+                    { "ResetUrl", filtreAction },
+                    { "HideResultType", true },
+                    { "HideCategoryFilters", true }
+                })
+            </div>
+        </aside>
+        <div class="col-12 col-lg-8 col-xl-9 min-w-0">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                    <h2 class="h4 fw-bold mb-1">Kurslar</h2>
+                    <p class="small text-muted mb-0">@kurslar.Count sonuç gösteriliyor (en fazla 60).</p>
+                </div>
+            </div>
+            <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row">
+                @if (kurslar.Count == 0)
+                {
+                    <div class="col-12">
+                        <div class="alert alert-info mb-0">Seçtiğiniz kriterlere uygun kurs bulunamadı.</div>
+                    </div>
+                }
+                @foreach (var kurs in kurslar)
+                {
+                    <div class="col d-flex">
+                        @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

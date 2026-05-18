@@ -1,0 +1,90 @@
+@model kursolog.Controllers.OgrenciDetayViewModel
+@{
+    ViewBag.Title = "Öğrenci Detay";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Öğrenci</div>
+            <div class="summary-card-value" style="font-size:1.15rem;">@Model.Ogrenci.AdSoyad</div>
+            <div class="summary-card-note">@Model.Ogrenci.Email</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Kurs sayısı</div>
+            <div class="summary-card-value">@Model.Ogrenci.KursSayisi</div>
+            <div class="summary-card-note">Toplam erişilen kurs.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Son sipariş toplamı</div>
+            <div class="summary-card-value">@Model.ToplamHarcama.ToString("0.##") ₺</div>
+            <div class="summary-card-note">Son 5 siparişin toplamı.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card module-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Kurs Geçmişi</h2>
+                    <p class="small text-muted mb-0">Satın alma tarihi ile ogrencinin eristigi kurslari goruntuleyin.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.Kurslar.Count == 0)
+                    {
+                        <div class="empty-state">Öğrencinin kayıtlı kursu yok.</div>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var k in Model.Kurslar)
+                            {
+                                <div class="list-group-item border rounded-3 mb-2">
+                                    <div class="d-flex justify-content-between gap-3">
+                                        <div>
+                                            <strong>@k.KursAd</strong>
+                                            <div class="small text-muted">Satın alma: @k.SatinAlmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                        </div>
+                                        <span class="soft-badge soft-badge-gray">Kayitli</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card module-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Son Siparişler</h2>
+                    <p class="small text-muted mb-0">Destek veya iade süreçleri için hızlı görünüm.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.SonSiparisler.Count == 0)
+                    {
+                        <div class="empty-state">Sipariş kaydı bulunmuyor.</div>
+                    }
+                    else
+                    {
+                        foreach (var siparis in Model.SonSiparisler)
+                        {
+                            <div class="border rounded-3 p-3 mb-2">
+                                <div class="d-flex justify-content-between gap-2 align-items-center">
+                                    <strong>#@siparis.SiparisId</strong>
+                                    <span class="soft-badge @(siparis.Durum == 1 ? "soft-badge-green" : siparis.Durum == 0 ? "soft-badge-yellow" : "soft-badge-red")">
+                                        @(siparis.Durum == 1 ? "Ödendi" : siparis.Durum == 0 ? "Beklemede" : siparis.Durum == 2 ? "İptal" : "İade")
+                                    </span>
+                                </div>
+                                <div class="small text-muted mt-1">@siparis.Tarih.ToString("dd.MM.yyyy HH:mm")</div>
+                                <div class="mt-2">@siparis.ToplamTutar.ToString("0.##") ₺</div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

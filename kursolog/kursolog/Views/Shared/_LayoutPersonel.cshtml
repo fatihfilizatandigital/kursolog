@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Personel Paneli</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    <style>
+        body { background: #f4f6fb; color: #243041; }
+        .panel-header { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); min-height: 56px; }
+        .panel-header .navbar-brand { height: 56px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .panel-header .navbar-brand .header-logo { height: 120px; width: auto; max-width: none; }
+        .panel-header .btn-çıkış { background: #6c757d; color: #fff !important; padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.9rem; text-decoration: none; }
+        .panel-header .btn-çıkış:hover { background: #5a6268; color: #fff !important; }
+        .personel-shell { padding: 1.5rem 0 2rem; }
+        /* align-items: stretch (Bootstrap .row varsayilani) zorunlu: flex-start sol kolonu kisa yapar,
+           sticky sidebar viewport'a gore "yapisamaz" ve sayfa ile yukari kayar. */
+        .personel-layout-row { align-items: stretch; }
+        /* Sol kolon satir yuksekliginde uzar; collapse sarmalayicisi yapiskan icin tam yukseklik referansi verir */
+        .personel-layout-row > .col-lg-2 {
+            display: flex;
+            flex-direction: column;
+        }
+        .personel-layout-row > .col-lg-2 > .collapse.d-lg-block {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        /* overflow sticky elemanin kendisinde olmamali (Chrome/Firefox'ta yapistirmayi bozabiliyor); kaydirma ic sarmalayicida */
+        .personel-sidebar { position: sticky; top: 88px; }
+        .personel-sidebar-scroll { max-height: calc(100vh - 104px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .personel-sidebar-card { background: #fff; border: 1px solid #e9edf5; border-radius: 18px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04); padding: 0.85rem; }
+        .personel-nav-link { display: block; text-decoration: none; color: #1a1a1a; font-weight: 500; padding: 0.55rem 0.7rem; border-radius: 10px; margin-bottom: 0.25rem; }
+        .personel-nav-link:hover { background: rgba(138, 43, 226, 0.08); color: #5a2d82; }
+        .personel-nav-link.active { background: #8a2be2; color: #fff; }
+        .personel-content { min-width: 0; }
+        .page-hero { background: linear-gradient(135deg, #ffffff, #f3ecff); border: 1px solid #e6dcff; border-radius: 20px; padding: 1.35rem 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 10px 24px rgba(31, 41, 55, 0.06); }
+        .page-hero-title { margin: 0; font-size: 1.35rem; font-weight: 700; }
+        .page-hero-subtitle { margin: 0.35rem 0 0; color: #667085; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+        .summary-card { background: #fff; border: 1px solid #e9edf5; border-radius: 18px; padding: 1rem 1.1rem; box-shadow: 0 8px 18px rgba(15, 23, 42, 0.04); }
+        .summary-card-label { color: #667085; font-size: 0.82rem; margin-bottom: 0.35rem; }
+        .summary-card-value { font-size: 1.7rem; font-weight: 700; line-height: 1; }
+        .summary-card-note { color: #475467; font-size: 0.88rem; margin-top: 0.35rem; }
+        .modüle-card { background: #fff; border: 1px solid #e9edf5; border-radius: 18px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04); }
+        .modüle-card .card-header { background: transparent; border-bottom: 1px solid #eef2f7; padding: 1rem 1.15rem; }
+        .modüle-card .card-body { padding: 1.15rem; }
+        .filter-bar { background: #fff; border: 1px solid #e9edf5; border-radius: 18px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 8px 18px rgba(15, 23, 42, 0.04); }
+        .data-table thead th { background: #f8fafc; color: #475467; font-size: 0.85rem; font-weight: 600; border-bottom-width: 1px; }
+        .data-table tbody tr:hover { background: #faf8ff; }
+        .soft-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+        .soft-badge-purple { background: #f1ebff; color: #6d28d9; }
+        .soft-badge-green { background: #e8fff4; color: #047857; }
+        .soft-badge-yellow { background: #fff7db; color: #a16207; }
+        .soft-badge-red { background: #ffebee; color: #b42318; }
+        .soft-badge-gray { background: #eef2f6; color: #475467; }
+        .empty-state { border: 1px dashed #d0d8e6; border-radius: 16px; padding: 1.25rem; text-align: center; color: #667085; background: #fafcff; }
+        .accordion-clean .accordion-item { border: 1px solid #e9edf5; border-radius: 16px !important; overflow: hidden; margin-bottom: 0.85rem; background: #fff; }
+        .accordion-clean .accordion-button { background: #fff; box-shadow: none; padding: 0.9rem 1rem; font-weight: 600; }
+        .accordion-clean .accordion-button:not(.collapsed) { color: #4c1d95; background: #faf8ff; }
+        .accordion-clean .accordion-button:focus { box-shadow: none; border-color: transparent; }
+        .permission-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+        .permission-pill { display: block; border: 1px solid #e4e7ec; border-radius: 14px; padding: 0.75rem 0.85rem; cursor: pointer; transition: 0.18s ease; background: #fff; }
+        .permission-pill:hover { border-color: #c7b9ff; background: #faf8ff; }
+        .permission-pill input { margin-right: 0.45rem; }
+        .permission-pill-title { font-weight: 600; color: #1f2937; }
+        .permission-pill-note { margin-top: 0.35rem; color: #667085; font-size: 0.82rem; }
+        .permission-summary { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .permission-meta { color: #667085; font-size: 0.82rem; }
+        .perm-level-row { border: 1px solid #eef2f7; border-radius: 12px; padding: 0.7rem 0.9rem; background: #fafbff; margin-bottom: 0.65rem; }
+        .perm-level-toggles { display: flex; flex-wrap: wrap; gap: 1.1rem 1.5rem; align-items: flex-end; }
+        .perm-toggle-cell { min-width: 6rem; }
+        .perm-toggle-cell .form-check { margin-bottom: 0; min-height: 1.5rem; padding-left: 2.35rem; }
+        .perm-toggle-cell .form-check-input { width: 2.15rem; margin-left: -2.35rem; cursor: pointer; }
+        .perm-toggle-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: #667085; margin-bottom: 0.25rem; }
+        .perm-slot-muted { color: #98a2b3; font-size: 0.9rem; padding: 0.15rem 0; }
+        .timeline { position: relative; padding-left: 1.1rem; }
+        .timeline:before { content: ""; position: absolute; top: 0; bottom: 0; left: 0.25rem; width: 2px; background: #ddd6fe; }
+        .timeline-item { position: relative; padding-left: 1rem; margin-bottom: 1rem; }
+        .timeline-item:before { content: ""; position: absolute; top: 0.35rem; left: -0.06rem; width: 10px; height: 10px; border-radius: 50%; background: #8a2be2; box-shadow: 0 0 0 4px rgba(138, 43, 226, 0.12); }
+        .quick-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+        .user-chip { display: inline-flex; align-items: center; gap: 0.55rem; background: #f8f5ff; color: #4c1d95; border: 1px solid #e9ddff; padding: 0.45rem 0.75rem; border-radius: 999px; font-weight: 600; }
+        .user-chip small { color: #6941c6; font-weight: 700; }
+        .list-focus { max-height: 520px; overflow: auto; }
+        .detail-panel { position: sticky; top: 90px; }
+    </style>
+</head>
+<body>
+    @{
+        var yetkiler = Session["PersonelYetkiler"] as string[] ?? new string[0];
+        Func<string, bool> hasYetki = kod => System.Array.Exists(yetkiler, x => string.Equals(x, kod, System.StringComparison.OrdinalIgnoreCase));
+        var activeController = ViewContext.RouteData.Values["controller"] != null ? ViewContext.RouteData.Values["controller"].ToString() : string.Empty;
+        var activeAction = ViewContext.RouteData.Values["action"] != null ? ViewContext.RouteData.Values["action"].ToString() : string.Empty;
+        var activeTitle = ViewBag.ActiveModüleTitle as string ?? "Personel Paneli";
+        var heroSubtitle = ViewBag.PersonelHeroSubtitle as string ?? "Operasyon, moderasyon ve destek süreçlerini tek panelden yönetin.";
+        var sifreDegisimiZorunlu = Session["PersonelSifreDegistirmeZorunlu"] as bool? == true;
+    }
+    <header class="panel-header sticky-top">
+        <nav class="navbar navbar-light">
+            <div class="container">
+                <a href="@Url.Action("Index", "Personel")" class="navbar-brand d-flex align-items-center">
+                    <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" class="header-logo" />
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="user-chip">
+                        <span>@(ViewBag.PersonelAdSoyad ?? "Personel")</span>
+                        <small>@(ViewBag.PersonelRolAd ?? "Yetkili")</small>
+                    </div>
+                    <a href="@Url.Action("Cikis", "Personel")" class="btn-çıkış">Çıkış</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="body-content personel-shell">
+        <div class="container">
+            @Html.Partial("_PersonelBreadcrumb")
+            <div class="row g-4 personel-layout-row">
+                <div class="col-lg-2">
+                    <div class="collapse d-lg-block" id="personelSidebar">
+                        <aside class="personel-sidebar-card personel-sidebar">
+                        <div class="personel-sidebar-scroll">
+                        @if (!sifreDegisimiZorunlu)
+                        {
+                        <div class="small text-muted text-uppercase mb-2" style="letter-spacing:0.04em;">Hizli erisim</div>
+                        if (hasYetki("dashboard.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "Index" || activeAction == "Yetkisiz" ? "active" : "")" href="@Url.Action("Index", "Personel")">Dashboard</a>
+                        }
+                        if (hasYetki("kurumlar.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "Kurumlar" || activeAction == "KurumDetay" ? "active" : "")" href="@Url.Action("Kurumlar", "Personel")">Kurumlar</a>
+                        }
+                        if (hasYetki("kurslar.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "Kurslar" ? "active" : "")" href="@Url.Action("Kurslar", "Personel")">Kurslar</a>
+                        }
+                        if (hasYetki("urunler.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "Urunler" || activeAction == "UrunEkle" || activeAction == "UrunDuzenle" || activeAction == "UrunYetkiliKurumlar" || activeAction == "KurumUrunIzinleri") ? "active" : "")" href="@Url.Action("Urunler", "Personel")">Ürünler</a>
+                        }
+                        if (hasYetki("kategoriler.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "Kategoriler" ? "active" : "")" href="@Url.Action("Kategoriler", "Personel")">Kategoriler</a>
+                        }
+                        if (hasYetki("kursOnay.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "KursOnaylari" ? "active" : "")" href="@Url.Action("KursOnaylari", "Personel")">Kurs Onayları</a>
+                        }
+                        if (hasYetki("personeller.goruntule"))
+                        {
+                            <a class="personel-nav-link @((string.Equals(activeController, "Personel", System.StringComparison.OrdinalIgnoreCase) && (activeAction == "Personeller" || activeAction == "PersonelDetay")) ? "active" : "")" href="@Url.Action("Personeller", "Personel")">Personeller</a>
+                        }
+                        if (hasYetki("roller.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "Roller" || activeAction == "RolDetay") ? "active" : "")" href="@Url.Action("Roller", "Personel")">Roller</a>
+                        }
+                        if (hasYetki("ogrenciler.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "Ogrenciler" || activeAction == "OgrenciDetay") ? "active" : "")" href="@Url.Action("Ogrenciler", "Personel")">Öğrenciler</a>
+                        }
+                        if (hasYetki("odemeler.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "Odemeler" || activeAction == "OdemeDetay") ? "active" : "")" href="@Url.Action("Odemeler", "Personel")">Ödemeler</a>
+                        }
+                        if (hasYetki("sliderYonetim.goruntule") || hasYetki("odemeler.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "SliderYonetim" || activeAction == "SliderEkle" || activeAction == "SliderDuzenle" || activeAction == "VitrinSliderTalepleri") ? "active" : "")" href="@Url.Action("SliderYonetim", "Personel")">Slider yönetimi</a>
+                        }
+                        if (hasYetki("ilanOnay.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "IlanOnaylari" ? "active" : "")" href="@Url.Action("IlanOnaylari", "Personel")">İlan onayları</a>
+                        }
+                        if (hasYetki("kuponlar.goruntule"))
+                        {
+                            <a class="personel-nav-link @((activeAction == "Kuponlar" || activeAction == "KuponEkle" || activeAction == "KuponDuzenle" || activeAction == "KuponDetay") ? "active" : "")" href="@Url.Action("Kuponlar", "Personel")">Kuponlar</a>
+                        }
+                        if (hasYetki("acikArtirmalar.goruntule"))
+                        {
+                            <a class="personel-nav-link @((string.Equals(activeController, "Auction", System.StringComparison.OrdinalIgnoreCase) && (activeAction == "PersonelListe" || activeAction == "PersonelDetay")) ? "active" : "")" href="@Url.Action("PersonelListe", "Auction")">Açık Artırmalar</a>
+                        }
+                        if (hasYetki("destek.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "Destek" ? "active" : "")" href="@Url.Action("Destek", "Personel")">Destek</a>
+                        }
+                        if (hasYetki("geriBildirim.goruntule"))
+                        {
+                            <a class="personel-nav-link @(activeAction == "GeriBildirimler" ? "active" : "")" href="@Url.Action("GeriBildirimler", "Personel")">Geri Bildirimler</a>
+                        }
+                        }
+                        <div class="small text-muted text-uppercase mb-2 @(sifreDegisimiZorunlu ? "" : "mt-3")" style="letter-spacing:0.04em;">Hesap</div>
+                        <a class="personel-nav-link @(activeAction == "SifreDegistir" ? "active" : "")" href="@Url.Action("SifreDegistir", "Personel")">Sifre ve guvenlik</a>
+                        </div>
+                    </aside>
+                    </div>
+                </div>
+                <div class="col-lg-10 personel-content">
+                    <div class="d-flex justify-content-between align-items-center gap-3 mb-3 d-lg-none">
+                        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#personelSidebar" aria-expanded="false" aria-controls="personelSidebar">
+                            Menü
+                        </button>
+                    </div>
+                    <div class="page-hero d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                        <div>
+                            <h1 class="page-hero-title">@activeTitle</h1>
+                            <p class="page-hero-subtitle">@heroSubtitle</p>
+                        </div>
+                        <div class="quick-actions">
+                    @if (activeAction == "Index" && hasYetki("kurumlar.goruntule"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("Kurumlar", "Personel")">Kurumları Aç</a>
+                    }
+                    @if (activeAction == "Index" && hasYetki("kursOnay.goruntule"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("KursOnaylari", "Personel")">Kurs Kuyruğu</a>
+                    }
+                    @if (activeAction == "Index" && hasYetki("roller.goruntule"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("Roller", "Personel")">Rol Merkezi</a>
+                    }
+                    @if (activeAction == "Personeller" && hasYetki("personeller.yaz"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="#personel-ekle-form">Yeni Personel</a>
+                    }
+                    @if (activeAction == "Destek" && hasYetki("destek.yaz"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="#yeni-destek-form">Yeni Talep</a>
+                    }
+                    @if (activeAction == "GeriBildirimler" && hasYetki("geriBildirim.goruntule"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="#geri-bildirim-listesi">Listeye git</a>
+                    }
+                    @if (activeAction == "Index" && hasYetki("acikArtirmalar.goruntule"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("PersonelListe", "Auction")">Açık Artırmalar</a>
+                    }
+                    @if (activeAction == "KurumDetay")
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Kurumlar", "Personel")">Listeye Dön</a>
+                    }
+                    @if (string.Equals(activeController, "Auction", System.StringComparison.OrdinalIgnoreCase) && (activeAction == "PersonelListe" || activeAction == "PersonelDetay"))
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("PersonelListe", "Auction")">Açık artırma listesi</a>
+                    }
+                    @if (string.Equals(activeController, "Personel", System.StringComparison.OrdinalIgnoreCase) && activeAction == "PersonelDetay")
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Personeller", "Personel")">Listeye Dön</a>
+                    }
+                    @if (activeAction == "RolDetay")
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Roller", "Personel")">Rollere Dön</a>
+                    }
+                        </div>
+                    </div>
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    </main>
+
+    @Html.Partial("_GeriBildirimForm")
+
+    <footer class="border-top py-3 mt-4">
+        <div class="container text-center text-muted small">
+            &copy; @DateTime.Now.Year Kursolog - Personel Paneli
+        </div>
+    </footer>
+
+    @Html.Partial("_PersonelConfirmModal")
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

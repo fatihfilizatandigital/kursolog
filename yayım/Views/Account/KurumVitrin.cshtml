@@ -1,0 +1,111 @@
+@model kursolog.Controllers.KurumVitrinViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurum sayfam";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Kurum sayfam";
+    ViewBag.KurumPageDescription = "Ziyaretcilerin gordugu kurum detay sayfasini metin ve galeri ile zenginlestirin; canli onizleme ile kontrol edin.";
+    ViewBag.KurumPageKicker = "Herkese acik vitrin";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumDetay", "Home", new { id = Model.KurumId })" class="btn btn-primary" target="_blank" rel="noopener">Onizleme (yeni sekme)</a>
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+}
+
+<div class="row g-4">
+    @if (TempData["KurumVitrinMesaj"] != null)
+    {
+        <div class="col-12">
+            <div class="alert alert-info mb-0">@TempData["KurumVitrinMesaj"]</div>
+        </div>
+    }
+
+    @if (!Model.VitrinModuluHazir)
+    {
+        <div class="col-12">
+            <div class="alert alert-warning">
+                Kurum vitrin kolonlari veritabaninda bulunamadi. Sunucuda <code>App_Data/012_Kurum_Vitrin_Sayfa.sql</code> betigini calistirdiktan sonra sayfayi yenileyin.
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-lg-8">
+            <div class="ogrenci-panel-card">
+                <span class="ogrenci-sidebar-label">Herkese acik sayfa</span>
+                <h2 class="ogrenci-card-title">Kurum detay icerigi</h2>
+                <p class="text-muted small mb-4">Bu alan <strong>Home/KurumDetay</strong> sayfasinda gorunur. Kisa ozet icin <a href="@Url.Action("KurumProfil", "Account")">Profil</a> &mdash; &ldquo;Kurum hakkinda&rdquo; alanini kullanabilirsiniz; asagidaki metin daha uzun tanitim icindir.</p>
+
+                @using (Html.BeginForm("KurumVitrin", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-4">
+                        <label class="form-label" for="vitrinAciklama">Tanıtım metni</label>
+                        @Html.TextArea("vitrinAciklama", Model.VitrinAciklama ?? "", new { @class = "form-control", rows = "12", maxlength = "8000", id = "vitrinAciklama", placeholder = "Egitim yaklasiminiz, subeleriniz, sertifikalar, deneyim ve ogrenci deneyimi hakkinda bilgi verin..." })
+                        <div class="form-text">En fazla 8000 karakter. Satir sonlari sayfada korunur.</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Galeri gorselleri</label>
+                        <p class="form-text mb-2">En fazla 12 gorsel. Mevcut satirlari kaldirarak silebilir, asagidan yeni dosya ekleyebilirsiniz. Siralama yukaridan asagiya (soldan saga) korunur.</p>
+                        <div id="kurum-vitrin-galeri-list" class="kurum-vitrin-galeri-editor">
+                            @foreach (var u in Model.GaleriUrls)
+                            {
+                                <div class="kurum-vitrin-galeri-row d-flex align-items-center gap-2 mb-2 flex-wrap">
+                                    <img src="@AppPathHelper.ResolveUrl(Url, u)" alt="" class="kurum-vitrin-galeri-thumb" />
+                                    <code class="small text-muted flex-grow-1 text-break">@u</code>
+                                    <button type="button" class="btn btn-sm btn-outline-danger kurum-vitrin-galeri-sil">Kaldir</button>
+                                    <input type="hidden" name="korunanGorsel" value="@u" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-4">
+                        <div class="col-md-6"><label class="form-label small">Yeni 1</label><input type="file" name="vitrinYeni1" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                        <div class="col-md-6"><label class="form-label small">Yeni 2</label><input type="file" name="vitrinYeni2" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                        <div class="col-md-6"><label class="form-label small">Yeni 3</label><input type="file" name="vitrinYeni3" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                        <div class="col-md-6"><label class="form-label small">Yeni 4</label><input type="file" name="vitrinYeni4" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                        <div class="col-md-6"><label class="form-label small">Yeni 5</label><input type="file" name="vitrinYeni5" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                        <div class="col-md-6"><label class="form-label small">Yeni 6</label><input type="file" name="vitrinYeni6" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" /></div>
+                    </div>
+                    <p class="small text-muted">Her dosya en fazla 5 MB; jpg, png, gif veya webp.</p>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="ogrenci-summary-card">
+                <span class="ogrenci-sidebar-label">Onizleme</span>
+                <h2 class="ogrenci-card-title">Ziyaretci gorunumu</h2>
+                <p class="small text-muted mb-3">Kaydettikten sonra herkese acik sayfayi yeni sekmede acarak kontrol edin.</p>
+                <a href="@Url.Action("KurumDetay", "Home", new { id = Model.KurumId })" class="btn btn-outline-primary w-100 mb-2" target="_blank" rel="noopener">Kurum sayfasini ac</a>
+                <p class="small mb-0">Baglanti: <code class="small">/Home/KurumDetay/@Model.KurumId</code></p>
+            </div>
+            <div class="ogrenci-summary-card mt-3">
+                <span class="ogrenci-sidebar-label">Ipucu</span>
+                <h2 class="ogrenci-card-title">Guven ve netlik</h2>
+                <ul class="ogrenci-list mb-0 small">
+                    <li>Net baslik cumleleri ve gercek mekan / egitmen fotograflari donusumu artirir.</li>
+                    <li>Profil sayfanizdaki logo ve kisa aciklama liste kartlarinda da kullanilir.</li>
+                </ul>
+            </div>
+        </div>
+    }
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            var root = document.getElementById('kurum-vitrin-galeri-list');
+            if (!root) return;
+            root.addEventListener('click', function (e) {
+                var btn = e.target.closest('.kurum-vitrin-galeri-sil');
+                if (!btn) return;
+                var row = btn.closest('.kurum-vitrin-galeri-row');
+                if (row) row.remove();
+            });
+        })();
+    </script>
+}

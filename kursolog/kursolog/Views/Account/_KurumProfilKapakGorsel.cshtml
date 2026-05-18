@@ -1,0 +1,22 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@using kursolog.Helpers
+@if (!Model.DetayKolonlariHazir)
+{
+    <div class="alert alert-warning small mb-3">
+        Kapak gorseli ve detay alanlari icin <code>App_Data/042_Kurum_Profil_Detay.sql</code> betigini calistirin.
+    </div>
+}
+else
+{
+    <div class="mb-3 kurum-profil-section">
+        <h3 class="kurum-profil-section-title">Kapak gorseli</h3>
+        <p class="text-muted small mb-2">Public kurum sayfanizin ust kisminda gorunecek arka plan. Yatay (en/boy 3:1) bir gorsel onerilir.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.KapakGorselUrl))
+        {
+            <div class="kurum-profil-kapak-onizleme mb-2">
+                <img src="@AppPathHelper.ResolveUrl(Url, Model.KapakGorselUrl)" alt="Kapak gorseli" />
+            </div>
+        }
+        <input type="file" name="kapakDosya" accept="image/jpeg,image/png,image/webp" class="form-control" />
+    </div>
+}

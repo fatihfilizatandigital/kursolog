@@ -1,0 +1,87 @@
+@model kursolog.Controllers.KurumKursSorularViewModel
+@{
+    ViewBag.Title = "Kurs soruları — " + Model.KursAd;
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Kurs sorulari";
+    ViewBag.KurumPageDescription = "Öğrenci sorularini, kurum cevaplarini ve yayın durumlarini tek moderasyon ekraninda yönetin.";
+    ViewBag.KurumPageKicker = Model.KursAd;
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumKursDetay", "Account", new { id = Model.KursId })" class="btn btn-outline-secondary">Kurs detayina don</a>
+    <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-primary">Tüm kurslar</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam soru</span>
+        <p class="ogrenci-kpi-value">@Model.Satirlar.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Yayındaki</span>
+        <p class="ogrenci-kpi-value">@Model.Satirlar.Count(x => x.Yayinlandi)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Cevap bekleyen</span>
+        <p class="ogrenci-kpi-value">@Model.Satirlar.Count(x => string.IsNullOrWhiteSpace(x.KurumCevap))</p>
+    </div>
+</div>
+
+    @if (TempData["KurumKursMesaj"] != null)
+    {
+        <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+    }
+
+    @if (Model.Satirlar.Count == 0)
+    {
+        <div class="ogrenci-empty-state">
+            <h2 class="ogrenci-empty-title">Bu kurs için henüz soru yok</h2>
+            <p class="ogrenci-empty-text">Öğrenciler kurs detayinda soru sormaya başladiginda bu alan moderasyon merkezi olarak calisacak.</p>
+        </div>
+    }
+    else
+    {
+        <div class="vstack gap-4">
+            @foreach (var s in Model.Satirlar)
+            {
+                <div class="ogrenci-panel-card">
+                    <div class="small text-muted mb-2">
+                        @s.OgrenciAd @s.OgrenciSoyad
+                        @if (!string.IsNullOrWhiteSpace(s.OgrenciEmail))
+                        {
+                            <span>(@s.OgrenciEmail)</span>
+                        }
+                        <span> · @s.SoruTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                        @if (s.Yayinlandi)
+                        {
+                            <span class="badge bg-success ms-1">Yayında</span>
+                        }
+                    </div>
+                    <p class="mb-3"><strong>Soru:</strong> @s.SoruMetni</p>
+                    @using (Html.BeginForm("KurumKursSoruKaydet", "Account", FormMethod.Post, new { @class = "border-top pt-3" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="kursId" value="@Model.KursId" />
+                        <input type="hidden" name="soruId" value="@s.SoruId" />
+                        <div class="mb-3">
+                            <label class="form-label small">Kurum cevabi</label>
+                            <textarea name="kurumCevap" class="form-control" rows="4" placeholder="Cevabinizi yazin...">@s.KurumCevap</textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="hidden" name="yayınla" value="false" />
+                            @if (s.Yayinlandi)
+                            {
+                                <input class="form-check-input" type="checkbox" name="yayınla" value="true" id="yay_@s.SoruId" checked="checked" />
+                            }
+                            else
+                            {
+                                <input class="form-check-input" type="checkbox" name="yayınla" value="true" id="yay_@s.SoruId" />
+                            }
+                            <label class="form-check-label small" for="yay_@s.SoruId">Bu soru-cevabi kurs sayfasında herkese göster</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Kaydet</button>
+                    }
+                </div>
+            }
+        </div>
+    }

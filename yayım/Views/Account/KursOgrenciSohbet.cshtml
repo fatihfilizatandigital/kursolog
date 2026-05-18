@@ -1,0 +1,177 @@
+@model kursolog.Controllers.KursOgrenciSohbetViewModel
+@{
+    ViewBag.Title = Model.KurumTarafi ? "Öğrenci ile mesajlaşma" : "Kurum ile mesajlaşma";
+    Layout = Model.KurumTarafi ? "~/Views/Shared/_LayoutKurum.cshtml" : "~/Views/Shared/_LayoutOgrenci.cshtml";
+    if (!Model.KurumTarafi)
+    {
+        ViewBag.StudentPageTitle = "Kurum ile mesajlasma";
+        ViewBag.StudentPageDescription = "Kursa ait iletisim akisini tek ekrandan takip edin, sorularinizi net ve hizli bicimde iletin.";
+    }
+    else
+    {
+        ViewBag.KurumPageTitle = "Ogrenci ile mesajlasma";
+        ViewBag.KurumPageDescription = "Kurs bazli konusmalari tek pencerede takip edin ve ogrenciye hizli geri donus saglayin.";
+        ViewBag.KurumPageKicker = Model.KursAd;
+    }
+    var oturumId = Model.OturumKullaniciId;
+}
+
+@section studentPanelActions {
+    @if (!Model.KurumTarafi)
+    {
+        <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-secondary">Kurslarima don</a>
+        <a href="@Url.Action("KursDetay", "Home", new { id = Model.KursId })" class="btn btn-primary">Kurs sayfasi</a>
+    }
+}
+
+@section kurumPanelActions {
+    @if (Model.KurumTarafi)
+    {
+        <a href="@Url.Action("KurumKursOgrencileri", "Account", new { id = Model.KursId })" class="btn btn-outline-secondary">Ogrenci listesi</a>
+        <a href="@Url.Action("KurumKursDetay", "Account", new { id = Model.KursId })" class="btn btn-primary">Kurs detayi</a>
+    }
+}
+
+<div class="@(Model.KurumTarafi ? "" : "ogrenci-chat-layout")">
+    <div>
+        @if (Model.KurumTarafi)
+        {
+            <div class="ogrenci-panel-card mb-3">
+                <div>
+                    <h1 class="h4 mb-1">@ViewBag.Title</h1>
+                    <p class="text-muted small mb-0">@Model.KursAd</p>
+                    <p class="small mb-0"><strong>Ogrenci:</strong> @Model.DigerAdSoyad</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="ogrenci-panel-card mb-3">
+                <span class="ogrenci-sidebar-label">Ders baglami</span>
+                <h2 class="ogrenci-card-title mb-1">@Model.KursAd</h2>
+                <p class="ogrenci-card-text mb-0"><strong>Kurum temsilcisi:</strong> @Model.DigerAdSoyad</p>
+            </div>
+        }
+
+        @if (TempData["KurumKursMesaj"] != null)
+        {
+            <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+        }
+        @if (TempData["OgrenciMesaj"] != null)
+        {
+            <div class="alert alert-info">@TempData["OgrenciMesaj"]</div>
+        }
+
+        @if (!Model.MesajTablosuHazir)
+        {
+            <div class="alert alert-warning">
+                Mesajlasma tablosu henuz olusturulmadi. Yonetici olarak <code>App_Data/004_Kurum_KursOgrenci_Mesaj.sql</code> dosyasini veritabaninda calistirin.
+            </div>
+        }
+
+        @if (Model.MesajTablosuHazir)
+        {
+            <div class="@(Model.KurumTarafi ? "ogrenci-chat-card" : "ogrenci-chat-card")">
+                <div class="ogrenci-chat-stream">
+                    @if (Model.Mesajlar.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Henuz mesaj yok. Asagidan ilk mesajinizi gonderebilirsiniz.</p>
+                    }
+                    else
+                    {
+                        foreach (var m in Model.Mesajlar)
+                        {
+                            var bende = m.GonderenKullaniciId == oturumId;
+                            <div class="mb-3 @(bende ? "text-end" : "")">
+                                <div class="ogrenci-message-meta">@m.GonderenAdSoyad · @m.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                <div class="ogrenci-message-bubble @(bende ? "mine" : "other")">@m.Icerik</div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.MesajTablosuHazir && Model.KurumTarafi)
+        {
+            using (Html.BeginForm("KurumKursOgrenciSohbet", "Account", new { kursId = Model.KursId, ogrenciId = Model.DigerKullaniciId }, FormMethod.Post, new { @class = "ogrenci-chat-card ogrenci-chat-form" }))
+            {
+                @Html.AntiForgeryToken()
+                <label class="form-label small" for="icerik">Mesajiniz</label>
+                <textarea name="icerik" id="icerik" class="form-control mb-3" rows="4" maxlength="2000" required placeholder="En fazla 2000 karakter"></textarea>
+                <div class="ogrenci-inline-actions">
+                    <button type="submit" class="btn btn-primary">Gonder</button>
+                    <a href="@Url.Action("KurumKursOgrencileri", "Account", new { id = Model.KursId })" class="btn btn-outline-secondary">Listeye don</a>
+                </div>
+            }
+        }
+        @if (Model.MesajTablosuHazir && !Model.KurumTarafi)
+        {
+            using (Html.BeginForm("OgrenciKursMesajlar", "Account", new { kursId = Model.KursId }, FormMethod.Post, new { @class = "ogrenci-chat-card ogrenci-chat-form" }))
+            {
+                @Html.AntiForgeryToken()
+                <label class="form-label small" for="icerik2">Mesajiniz</label>
+                <textarea name="icerik" id="icerik2" class="form-control mb-3" rows="4" maxlength="2000" required placeholder="Kuruma iletmek istediginiz mesaji yazin"></textarea>
+                <div class="ogrenci-inline-actions">
+                    <button type="submit" class="btn btn-primary">Mesaji gonder</button>
+                    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-secondary">Kurslara don</a>
+                </div>
+            }
+        }
+    </div>
+
+    @if (!Model.KurumTarafi)
+    {
+        <aside class="ogrenci-summary-stack">
+            @if (!string.IsNullOrWhiteSpace(Model.DigerEmail) || !string.IsNullOrWhiteSpace(Model.DigerTelefon))
+            {
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Iletisim bilgileri</span>
+                    <h2 class="ogrenci-card-title">Kurum temsilcisi</h2>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Yetkili</span>
+                            <strong>@Model.DigerAdSoyad</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">E-posta</span>
+                            <strong>
+                                @if (!string.IsNullOrWhiteSpace(Model.DigerEmail))
+                                {
+                                    <a href="mailto:@Model.DigerEmail">@Model.DigerEmail</a>
+                                }
+                                else
+                                {
+                                    @:Kayitli degil
+                                }
+                            </strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Telefon</span>
+                            <strong>
+                                @if (!string.IsNullOrWhiteSpace(Model.DigerTelefon))
+                                {
+                                    <a href="tel:@Model.DigerTelefon.Replace(" ", "").Replace("(", "").Replace(")", "").Replace("-", "")">@Model.DigerTelefon</a>
+                                }
+                                else
+                                {
+                                    @:Kayitli degil
+                                }
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="ogrenci-summary-card">
+                <span class="ogrenci-sidebar-label">Ipuclari</span>
+                <h2 class="ogrenci-card-title">Daha hizli iletisim icin</h2>
+                <ul class="ogrenci-list mb-0">
+                    <li>Mesajinizda kursla ilgili basliklari net yazin.</li>
+                    <li>Ayni konuda tek mesaj akisi uzerinden devam edin.</li>
+                    <li>Gerekiyorsa once kurs detay sayfasina donup ilgili icerigi kontrol edin.</li>
+                </ul>
+            </div>
+        </aside>
+    }
+</div>

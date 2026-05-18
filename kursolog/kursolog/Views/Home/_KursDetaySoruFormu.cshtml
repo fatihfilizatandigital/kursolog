@@ -1,0 +1,13 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (Model.OturumOgrenciMi)
+{
+    <h3 class="h6 text-muted">Kuruma soru gönder</h3>
+    <form method="post" action="@Url.Action("KursSoruGonder", "Account")" class="mb-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="kursId" value="@Model.Id" />
+        <div class="mb-2">
+            <textarea name="soruMetni" class="form-control" rows="3" maxlength="2000" placeholder="Kurs hakkında sorunuzu yazın…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Soruyu gönder</button>
+    </form>
+}

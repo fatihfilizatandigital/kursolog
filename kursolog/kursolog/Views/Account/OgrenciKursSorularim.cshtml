@@ -1,0 +1,88 @@
+@model List<kursolog.Controllers.OgrenciKursSoruOzetModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurs sorularım";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Kurs sorularim";
+    ViewBag.StudentPageDescription = "Kuruma ilettiginiz tüm sorulari, verilen yanıtlari ve yayın durumunu tek listede takip edin.";
+    var soruListesi = Model ?? new List<kursolog.Controllers.OgrenciKursSoruOzetModel>();
+    var cevaplanan = 0;
+    foreach (var soru in soruListesi)
+    {
+        if (!string.IsNullOrEmpty(soru.KurumCevap))
+        {
+            cevaplanan++;
+        }
+    }
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("OgrenciPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarima git</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam soru</span>
+        <p class="ogrenci-kpi-value">@soruListesi.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Cevaplanan</span>
+        <p class="ogrenci-kpi-value">@cevaplanan</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Bekleyen</span>
+        <p class="ogrenci-kpi-value">@(soruListesi.Count - cevaplanan)</p>
+    </div>
+</div>
+
+@if (soruListesi.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz kayıtlı sorunuz yok</h2>
+        <p class="ogrenci-empty-text">Kurs detay sayfalarindan kuruma soru iletebilir, daha sonra cevaplari bu alandan takip edebilirsiniz.</p>
+        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">Kurslara git</a>
+    </div>
+}
+else
+{
+    <div class="ogrenci-question-list">
+        @foreach (var s in soruListesi)
+        {
+            <article class="ogrenci-question-card">
+                <div class="ogrenci-question-meta">
+                    <span>@s.KursAd</span>
+                    <span>@s.SoruTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+
+                <h2 class="ogrenci-card-title mb-2">Sorunuz</h2>
+                <p class="ogrenci-card-text mb-0">@s.SoruMetni</p>
+
+                @if (!string.IsNullOrEmpty(s.KurumCevap))
+                {
+                    <div class="ogrenci-question-answer">
+                        <span class="ogrenci-meta-label">Kurum yanıti</span>
+                        <p class="ogrenci-card-text mb-0 mt-2">@s.KurumCevap</p>
+                    </div>
+                }
+                else
+                {
+                    <p class="ogrenci-card-text mt-3 mb-0">Kurum bu soruya henüz yanıt vermedi.</p>
+                }
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+                    @if (s.Yayinlandi)
+                    {
+                        <span class="ogrenci-badge-soft ogrenci-badge-soft-success">Herkese yayında</span>
+                    }
+                    else
+                    {
+                        <span class="ogrenci-badge-soft ogrenci-badge-soft-muted">Yalnizca size özel</span>
+                    }
+
+                    <a href="@KursSlugHelper.GetPublicUrl(Url, s.KursSlug, s.KursId)" class="btn btn-sm btn-outline-secondary">Kurs sayfasına git</a>
+                </div>
+            </article>
+        }
+    </div>
+}

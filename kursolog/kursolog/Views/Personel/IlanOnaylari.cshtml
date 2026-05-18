@@ -1,0 +1,109 @@
+@model List<kursolog.Helpers.IlanOnayBekleyenSatir>
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Ilan onaylari";
+    var tabloHazir = ViewBag.TabloHazir as bool? ?? false;
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = k => System.Array.Exists(yetkiler, x => string.Equals(x, k, StringComparison.OrdinalIgnoreCase));
+    var onaylayabilir = hasYetki(YetkiKodlari.IlanOnayOnayla);
+    var reddedebilir = hasYetki(YetkiKodlari.IlanOnayRed);
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["PersonelMesaj"]</div>
+}
+
+<div class="modüle-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h5 mb-0">Bekleyen ilan onaylari</h2>
+            <small class="text-muted">@Model.Count kayit</small>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (!tabloHazir)
+        {
+            <div class="empty-state">Ilan moderasyon modulu aktif degil. <code>App_Data/043_Ilan_Slider_Genisleme.sql</code> calistirin.</div>
+        }
+        else if (Model.Count == 0)
+        {
+            <div class="empty-state">Bekleyen ilan yok. Tum ilanlar yayinda.</div>
+        }
+        else
+        {
+            <div class="accordion accordion-clean" id="ilanOnayAccordion">
+                @{ var i = 0; }
+                @foreach (var il in Model)
+                {
+                    i++;
+                    var cid = "io_" + il.Id;
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button @(i > 1 ? "collapsed" : "")" type="button" data-bs-toggle="collapse" data-bs-target="#@cid">
+                                <span class="me-2">#@il.Id</span>
+                                <strong>@il.Baslik</strong>
+                                <span class="text-muted ms-2 small">@il.KurumAd</span>
+                                <span class="ms-auto small text-muted">@il.OlusturmaTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                            </button>
+                        </h2>
+                        <div id="@cid" class="accordion-collapse collapse @(i == 1 ? "show" : "")" data-bs-parent="#ilanOnayAccordion">
+                            <div class="accordion-body">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        @if (!string.IsNullOrWhiteSpace(il.KapakGorsel))
+                                        {
+                                            <img src="@AppPathHelper.ResolveUrl(Url, il.KapakGorsel)" alt="kapak" class="img-fluid rounded border" style="max-height:240px;object-fit:cover;" />
+                                        }
+                                        else
+                                        {
+                                            <div class="empty-state mb-0" style="min-height:120px;">Kapak gorseli yok</div>
+                                        }
+                                    </div>
+                                    <div class="col-md-8">
+                                        <dl class="row mb-2 small">
+                                            <dt class="col-sm-3">Kurum</dt><dd class="col-sm-9">@il.KurumAd</dd>
+                                            <dt class="col-sm-3">Kurs</dt><dd class="col-sm-9">@(string.IsNullOrWhiteSpace(il.KursAd) ? "-" : il.KursAd)</dd>
+                                            <dt class="col-sm-3">Fiyat</dt><dd class="col-sm-9">@il.Fiyat.ToString("0.##") TL</dd>
+                                        </dl>
+                                        @if (!string.IsNullOrWhiteSpace(il.KisaAciklama))
+                                        {
+                                            <p><strong>Kisa aciklama:</strong> @il.KisaAciklama</p>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(il.Aciklama))
+                                        {
+                                            <p style="white-space:pre-wrap;">@il.Aciklama</p>
+                                        }
+                                    </div>
+                                </div>
+                                <hr />
+                                <div class="d-flex flex-wrap gap-2 align-items-end">
+                                    @if (onaylayabilir)
+                                    {
+                                        using (Html.BeginForm("IlanOnayla", "Personel", FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@il.Id" />
+                                            <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                                        }
+                                    }
+                                    @if (reddedebilir)
+                                    {
+                                        using (Html.BeginForm("IlanReddet", "Personel", FormMethod.Post, new { @class = "d-flex gap-2" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@il.Id" />
+                                            <input type="text" name="not" class="form-control form-control-sm" placeholder="Red sebebi (kurum gorur)" maxlength="500" style="max-width:320px;" required />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Bu ilani reddetmek istiyor musunuz?');">Reddet</button>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

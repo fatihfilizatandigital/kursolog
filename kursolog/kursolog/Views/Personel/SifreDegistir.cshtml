@@ -1,0 +1,47 @@
+@{
+    ViewBag.Title = "Sifre degistir";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var zorunlu = ViewBag.SifreDegistirmeZorunlu as bool? == true;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        @if (TempData["PersonelSifreMesaj"] != null)
+        {
+            <div class="alert alert-warning">@TempData["PersonelSifreMesaj"]</div>
+        }
+        @if (zorunlu)
+        {
+            <div class="alert alert-info">
+                Ilk giris veya yonetici tarafindan sifirlama sonrasi guvenlik icin yeni bir sifre belirlemeniz gerekiyor.
+                Panelin diger bolumlerine erismek icin bu adimi tamamlayin.
+            </div>
+        }
+        <div class="card modüle-card">
+            <div class="card-body">
+                <h2 class="h5 mb-3">@(zorunlu ? "Zorunlu sifre degisikligi" : "Sifrenizi guncelleyin")</h2>
+                @using (Html.BeginForm("SifreDegistir", "Personel", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label" for="mevcutSifre">Mevcut sifre</label>
+                        <input type="password" class="form-control" id="mevcutSifre" name="mevcutSifre" required autocomplete="current-password" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="yeniSifre">Yeni sifre (en az 6 karakter)</label>
+                        <input type="password" class="form-control" id="yeniSifre" name="yeniSifre" required minlength="6" autocomplete="new-password" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="yeniSifreTekrar">Yeni sifre tekrar</label>
+                        <input type="password" class="form-control" id="yeniSifreTekrar" name="yeniSifreTekrar" required minlength="6" autocomplete="new-password" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Sifreyi kaydet</button>
+                    if (!zorunlu)
+                    {
+                        <a href="@Url.Action("Index", "Personel")" class="btn btn-outline-secondary ms-2">Panele don</a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

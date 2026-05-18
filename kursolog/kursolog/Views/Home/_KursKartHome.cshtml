@@ -1,0 +1,105 @@
+@model kursolog.Controllers.KursKartModel
+@using kursolog.Helpers
+@using System.Globalization
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var showKayit = Model.KayitliOgrenciSayisi > 0;
+    var puanText = Model.OrtalamaPuan.HasValue ? Model.OrtalamaPuan.Value.ToString("0.0", ci) : "Yeni";
+    var sahipOlunan = ViewData["SahipOlunan"] as bool? ?? false;
+    var donusUrl = Request != null ? Request.RawUrl : null;
+    var detayUrl = Model.AcikArtirmaMi && Model.AuctionId.HasValue
+        ? AuctionHelper.GetPublicUrl(Url, Model.AuctionSlug, Model.AuctionId.Value)
+        : KursSlugHelper.GetPublicUrl(Url, Model.Slug, Model.Id);
+    var acikBitisIso = Model.AcikArtirmaBitisTarihi.HasValue
+        ? Model.AcikArtirmaBitisTarihi.Value.ToUniversalTime().ToString("o")
+        : null;
+}
+<div class="card card-kurs card-kurs-home">
+    @if (!string.IsNullOrWhiteSpace(Model.KapakGorsel))
+    {
+        <img src="@AppPathHelper.ResolveUrl(Url, Model.KapakGorsel)" class="card-img-top" alt="@Model.Ad" />
+    }
+    else
+    {
+        <div class="card-img-top bg-secondary"></div>
+    }
+    <div class="card-body d-flex flex-column">
+        <div class="card-kurs-meta-block flex-grow-1 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-1 flex-shrink-0">
+                <span class="badge badge-online">@(Model.Online ? "Online" : "Örgün")</span>
+                @if (Model.SponsorluVitrin)
+                {
+                    <span class="badge bg-dark">Sponsorlu</span>
+                }
+                @if (!Model.MarketplaceCheckoutIzni)
+                {
+                    <span class="badge bg-secondary">Bilgi ilanı</span>
+                }
+                @if (Model.AcikArtirmaMi)
+                {
+                    <span class="badge bg-warning text-dark">Açık artırma</span>
+                }
+                @if (showKayit)
+                {
+                    <span class="badge bg-light text-dark border">@Model.KayitliOgrenciSayisi.ToString("N0", ci) öğrenci</span>
+                }
+            </div>
+            @if (Model.AcikArtirmaMi && acikBitisIso != null)
+            {
+                <div class="small fw-semibold text-body mb-1" data-arama-kurs-auction-countdown data-target-utc="@acikBitisIso">Kalan süre: --:--:--</div>
+            }
+            <h5 class="card-title card-kurs-title-clamp">@Model.Ad</h5>
+            <p class="card-text small text-muted mb-1 card-kurs-line-clamp-2">@Model.KategoriAd · <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)" class="text-muted">@Model.KurumAd</a></p>
+            @if (!Model.Online && !string.IsNullOrWhiteSpace(Model.KonumOzet))
+            {
+                <p class="card-text small text-muted mb-1 card-kurs-line-clamp-1">Konum: @Model.KonumOzet</p>
+            }
+            @if (Model.MesafeKm.HasValue)
+            {
+                <p class="card-text small mb-1 card-kurs-line-clamp-1">~@Model.MesafeKm.Value.ToString("0.#", ci) km</p>
+            }
+        </div>
+        <div class="card-kurs-actions flex-shrink-0 pt-0">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="rating small">★ @puanText@if(Model.DegerlendirmeSayisi > 0){<text> (@Model.DegerlendirmeSayisi)</text>}</span>
+                <span class="price">₺@Model.Fiyat.ToString("0.##")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="card-kurs-favorite-count small">@Model.FavoriSayisi favori</span>
+                @if (Session["UserId"] != null && (Session["UserRol"] as int?) == 0)
+                {
+                    <form action="@Url.Action("KursFavoriDegistir", "Account")" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="kursId" value="@Model.Id" />
+                        <input type="hidden" name="donusUrl" value="@donusUrl" />
+                        <button type="submit"
+                                class="btn btn-favori-toggle btn-favori-icon btn-sm @(Model.FavorilendiMi ? "active" : "")"
+                                title="@(Model.FavorilendiMi ? "Favorilerden cikar" : "Favorilere ekle")"
+                                aria-label="@(Model.FavorilendiMi ? "Favorilerden cikar" : "Favorilere ekle")">
+                            <span aria-hidden="true">@(Model.FavorilendiMi ? Html.Raw("&#10084;") : Html.Raw("&#9825;"))</span>
+                        </button>
+                    </form>
+                }
+            </div>
+            <div class="d-grid gap-2">
+                <a href="@detayUrl" class="btn btn-outline-secondary btn-sm">Detay</a>
+                @if (sahipOlunan)
+                {
+                    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-success btn-sm w-100">Zaten kayıtlısiniz</a>
+                }
+                else if (!Model.MarketplaceCheckoutIzni)
+                {
+                    <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)" class="btn btn-outline-secondary btn-sm w-100">Kurum ile iletişime gec</a>
+                }
+                else
+                {
+                    <form action="@Url.Action("SepeteEkle", "Account")" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="kursId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-sepete btn-sm w-100">Sepete Ekle</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

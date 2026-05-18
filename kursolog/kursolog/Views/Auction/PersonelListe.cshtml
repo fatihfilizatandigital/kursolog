@@ -1,0 +1,54 @@
+@model List<kursolog.Models.AuctionAdminListItemViewModel>
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Açık Artirmalar";
+    var items = Model ?? new List<kursolog.Models.AuctionAdminListItemViewModel>();
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card"><div class="summary-card-label">Toplam</div><div class="summary-card-value">@items.Count</div></div>
+        <div class="summary-card"><div class="summary-card-label">Canli</div><div class="summary-card-value">@items.Count(x => x.Auction.Durum == kursolog.Models.AuctionDurumlari.Canli)</div></div>
+        <div class="summary-card"><div class="summary-card-label">Bekleyen iade</div><div class="summary-card-value">@items.Sum(x => x.BekleyenIadeSayisi)</div></div>
+        <div class="summary-card"><div class="summary-card-label">Katilimci</div><div class="summary-card-value">@items.Sum(x => x.KatilimciSayisi)</div></div>
+    </div>
+
+    <div class="modüle-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Açık artırma listesi</h2>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table data-table align-middle mb-0">
+                    <thead>
+                        <tr><th>Kurs</th><th>Durum</th><th>Teklif</th><th>Katilimci</th><th>Bekleyen iade</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (items.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Kayıt bulunmadi.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.Auction.Baslik</div>
+                                        <div class="small text-muted">@item.Auction.KurumAd</div>
+                                    </td>
+                                    <td>@item.Auction.DurumText</td>
+                                    <td>@(item.Auction.GuncelTeklifTutari.HasValue ? "₺" + item.Auction.GuncelTeklifTutari.Value.ToString("0.##") : "-")</td>
+                                    <td>@item.KatilimciSayisi</td>
+                                    <td>@item.BekleyenIadeSayisi</td>
+                                    <td class="text-end"><a href="@Url.Action("PersonelDetay", "Auction", new { id = item.Auction.AuctionId })" class="btn btn-outline-primary btn-sm">Detay</a></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

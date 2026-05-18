@@ -1,0 +1,368 @@
+@model kursolog.Models.AuctionDetailViewModel
+@using kursolog.Helpers
+@using kursolog.Models
+@using System.Web.Mvc
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = Model.Auction.Baslik;
+    var bitisUtcIso = Model.Auction.BitisTarihi.HasValue
+        ? Model.Auction.BitisTarihi.Value.ToUniversalTime().ToString("o")
+        : "";
+    var hemenAlKartGöster = Model.HemenAlFiyat.HasValue && Model.KalanKontenjanYeri.HasValue && Model.KalanKontenjanYeri.Value > 0
+        && !Model.KursaKayitliMi && Model.IsAuthenticatedStudent
+        && (Model.Auction.Durum == AuctionDurumlari.Zamanlandi || Model.Auction.Durum == AuctionDurumlari.Canli);
+}
+
+<style>
+    .auction-countdown {
+        border: 1px solid #efe3a1;
+        background: #fff7d6;
+        color: #7a5b00;
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+    }
+    .auction-countdown-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+    .auction-rule-note {
+        background: #f8f7fc;
+        border: 1px solid #e8e6f0;
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+    }
+</style>
+
+<section class="container py-4 py-lg-5">
+    @if (!string.IsNullOrWhiteSpace(Model.BilgiMesaji))
+    {
+        <div class="alert alert-info" role="alert">@Model.BilgiMesaji</div>
+    }
+    @if (TempData["AuctionMesaj"] != null)
+    {
+        <div class="alert alert-info" role="alert">@TempData["AuctionMesaj"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm overflow-hidden">
+                @if (!string.IsNullOrWhiteSpace(Model.Auction.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, Model.Auction.KapakGorsel)" alt="@Model.Auction.Baslik" style="width:100%;max-height:340px;object-fit:cover;" />
+                }
+                <div class="card-body p-4">
+                    <div class="auction-countdown mb-3" data-auction-countdown data-target-utc="@bitisUtcIso">
+                        <div class="small text-uppercase fw-semibold mb-1">Kalan sure</div>
+                        <div class="auction-countdown-value" id="auctionCountdown">--:--:--</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-warning text-dark">Açık artırma</span>
+                        <span class="badge bg-light text-dark border" id="auctionStatusText">@Model.State.DurumText</span>
+                        <span class="badge bg-light text-dark border">@Model.Auction.KazananSayisi kazanan</span>
+                        <span class="badge bg-light text-dark border">@Model.Auction.KurumAd</span>
+                    </div>
+                    <h1 class="h3 mb-2">@Model.Auction.Baslik</h1>
+                    @if (!string.IsNullOrWhiteSpace(Model.Auction.KisaAciklama))
+                    {
+                        <p class="text-muted small mb-3">@Model.Auction.KisaAciklama</p>
+                    }
+                    <div class="row g-3">
+                        <div class="col-sm-6"><div class="small text-muted">Konum</div><strong>@(string.IsNullOrWhiteSpace(Model.KonumOzet) ? "Belirtilmedi" : Model.KonumOzet)</strong></div>
+                        <div class="col-sm-6"><div class="small text-muted">Depozito</div><strong>₺@Model.Auction.DepozitoTutari.ToString("0.##")</strong></div>
+                        <div class="col-sm-6"><div class="small text-muted">Başlangic</div><strong>@(Model.Auction.BaslangicTarihi.HasValue ? Model.Auction.BaslangicTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                        <div class="col-sm-6"><div class="small text-muted">Bitis</div><strong>@(Model.Auction.BitisTarihi.HasValue ? Model.Auction.BitisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                        <div class="col-sm-6"><div class="small text-muted">Aciklanma</div><strong>@(Model.Auction.AciklanmaTarihi.HasValue ? Model.Auction.AciklanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                        <div class="col-sm-6"><div class="small text-muted">Minimum artis</div><strong>₺@Model.Auction.MinimumArtisTutari.ToString("0.##")</strong></div>
+                    </div>
+                    <div class="auction-rule-note mt-3">
+                        <div class="fw-semibold mb-1">Cok kazananli teklif kurali</div>
+                        <div class="small text-muted">
+                            İlk @Model.Auction.KazananSayisi farkli katilimci acilis fiyatindan teklif verebilir.
+                            Sonraki teklifler ise o anki @Model.Auction.KazananSayisi. siradaki katilimcinin teklifini gecmek zorundadir.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.KursSosyal != null)
+            {
+                @Html.Partial("_KursUrunDetayTabs", Model.KursSosyal, new ViewDataDictionary
+                {
+                    { "AciklamaOverride", Model.Aciklama },
+                    { "HideMufredatKonum", true },
+                    { "BaslikOverride", Model.Auction.Baslik }
+                })
+            }
+
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Liderlik tablosu</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Katilimci</th><th>Teklif</th><th>Tarih</th><th></th></tr>
+                            </thead>
+                            <tbody id="auctionBidRows">
+                                @if (Model.State.SonTeklifler == null || Model.State.SonTeklifler.Count == 0)
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted py-3">Henüz teklif yok.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var bid in Model.State.SonTeklifler)
+                                    {
+                                        <tr>
+                                            <td>@bid.KullaniciAdSoyad</td>
+                                            <td>₺@bid.Tutar.ToString("0.##")</td>
+                                            <td>@bid.Tarih.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                            <td>@(bid.LiderMi ? "Lider" : "")</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Kazananlar</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Sira</th><th>Katilimci</th><th>Tutar</th><th>Ek ödeme</th></tr>
+                            </thead>
+                            <tbody id="auctionWinnerRows">
+                                @if (Model.Kazananlar == null || Model.Kazananlar.Count == 0)
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted py-3">Sonuçlar aciklandiginda burada gösterilecek.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var winner in Model.Kazananlar)
+                                    {
+                                        <tr>
+                                            <td>@winner.SiraNo</td>
+                                            <td>@winner.KullaniciAdSoyad</td>
+                                            <td>₺@winner.TeklifTutari.ToString("0.##")</td>
+                                            <td>₺@winner.EkÖdemeTutari.ToString("0.##")</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Canli durum</h2>
+                    <div class="row g-3">
+                        <div class="col-6"><div class="small text-muted">Guncel teklif</div><strong id="auctionCurrentBid">@(Model.State.GuncelTeklifTutari.HasValue ? "₺" + Model.State.GuncelTeklifTutari.Value.ToString("0.##") : "-")</strong></div>
+                        <div class="col-6"><div class="small text-muted">Sonraki minimum</div><strong id="auctionNextBid">₺@Model.State.SonrakiMinimumTeklif.ToString("0.##")</strong></div>
+                        <div class="col-6"><div class="small text-muted">Kazanan esigi</div><strong id="auctionThresholdBid">@(Model.State.KazananEsikTeklifTutari.HasValue ? "₺" + Model.State.KazananEsikTeklifTutari.Value.ToString("0.##") : "Acilis fiyati")</strong></div>
+                        <div class="col-6"><div class="small text-muted">Teklif veren</div><strong id="auctionBidderCount">@Model.State.TeklifVerenSayisi</strong></div>
+                        <div class="col-6"><div class="small text-muted">Teklif sayisi</div><strong id="auctionBidCount">@Model.State.TeklifSayisi</strong></div>
+                        <div class="col-6"><div class="small text-muted">Katilimci</div><strong id="auctionParticipantCount">@Model.State.KatilimciSayisi</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!Model.IsAuthenticatedStudent)
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-2">Teklif vermek için giriş yapin</h2>
+                        <p class="text-muted mb-3">Depozito ödemesi ve teklif verme sadece öğrenci hesabı ile yapilabilir.</p>
+                        <a href="@Url.Action("Login", "Account", new { tab = "giriş" })" class="btn btn-primary w-100">Öğrenci girişi</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @if (hemenAlKartGöster)
+                {
+                    <div class="card border-0 shadow-sm mb-4 border-primary" style="border-width: 2px !important;">
+                        <div class="card-body p-4">
+                            <h2 class="h5 mb-2">Hemen al</h2>
+                            <p class="text-muted small mb-3">₺@Model.HemenAlFiyat.Value.ToString("0.##") ile dogrudan kayıt olun; kontenjandan duser. Kalan yer: @Model.KalanKontenjanYeri</p>
+                            using (Html.BeginForm("SepeteEkle", "Account", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="kursId" value="@Model.Auction.KursId" />
+                                <input type="hidden" name="hemenAl" value="true" />
+                                <button type="submit" class="btn btn-primary w-100">Sepete ekle (hemen al)</button>
+                            }
+                        </div>
+                    </div>
+                }
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Teklif paneli</h2>
+                        @if (!Model.IsParticipant)
+                        {
+                            <p class="text-muted">Teklif vermeden once depozito ödemeniz gerekir.</p>
+                            using (Html.BeginForm("Katil", "Auction", new { id = Model.Auction.AuctionId }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-warning w-100">Depozitoyu ode ve katil</button>
+                            }
+                        }
+                        else
+                        {
+                            <div class="small text-muted mb-3">Katilim durumu: @AuctionHelper.GetKatilimDurumText(Model.KatilimDurumu ?? kursolog.Models.AuctionKatilimDurumlari.OdemeBekliyor)</div>
+                            <div class="small text-muted mb-3">Benim en yuksek teklifim: @(Model.BenimEnYuksekTeklifim.HasValue ? "₺" + Model.BenimEnYuksekTeklifim.Value.ToString("0.##") : "-")</div>
+                            <form id="auctionBidForm">
+                                @Html.AntiForgeryToken()
+                                <label for="auctionBidInput" class="form-label">Teklif tutari</label>
+                                <input type="number" step="0.01" min="@Model.State.SonrakiMinimumTeklif.ToString(System.Globalization.CultureInfo.InvariantCulture)" id="auctionBidInput" class="form-control mb-3" value="@Model.State.SonrakiMinimumTeklif.ToString(System.Globalization.CultureInfo.InvariantCulture)" @(Model.CanBid ? null : "disabled=\"disabled\"") />
+                                <button type="submit" class="btn btn-primary w-100" @(Model.CanBid ? null : "disabled=\"disabled\"")>Teklif ver</button>
+                            </form>
+                            <div class="small text-muted mt-3">Iade durumu: @AuctionHelper.GetIadeDurumText(Model.IadeDurumu ?? kursolog.Models.AuctionIadeDurumlari.Yok)</div>
+                        }
+                        <div id="auctionClientMessage" class="small mt-3"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.signalr/2.4.3/jquery.signalR.min.js"></script>
+    <script src="@Url.Content("~/signalr/hubs")"></script>
+    <script>
+        (function () {
+            var auctionId = @Model.Auction.AuctionId;
+            var stateUrl = '@Url.Action("State", "Auction", new { id = Model.Auction.AuctionId })';
+            var bidUrl = '@Url.Action("TeklifVer", "Auction", new { id = Model.Auction.AuctionId })';
+            var messageEl = document.getElementById('auctionClientMessage');
+            var countdownEl = document.getElementById('auctionCountdown');
+
+            function formatRemaining(ms) {
+                if (ms <= 0) return 'Sona erdi';
+                var totalSeconds = Math.floor(ms / 1000);
+                var days = Math.floor(totalSeconds / 86400);
+                var hours = Math.floor((totalSeconds % 86400) / 3600);
+                var minutes = Math.floor((totalSeconds % 3600) / 60);
+                var seconds = totalSeconds % 60;
+                var hh = String(hours).padStart(2, '0');
+                var mm = String(minutes).padStart(2, '0');
+                var ss = String(seconds).padStart(2, '0');
+                return days > 0 ? (days + 'g ' + hh + ':' + mm + ':' + ss) : (hh + ':' + mm + ':' + ss);
+            }
+
+            function renderCountdown(targetUtc) {
+                if (!countdownEl || !targetUtc) return;
+                var diff = new Date(targetUtc).getTime() - Date.now();
+                countdownEl.textContent = formatRemaining(diff);
+            }
+
+            var countdownTarget = '@bitisUtcIso';
+            if (countdownTarget) {
+                renderCountdown(countdownTarget);
+                setInterval(function () { renderCountdown(countdownTarget); }, 1000);
+            }
+
+            function setMessage(text, isError) {
+                if (!messageEl) return;
+                messageEl.className = 'small mt-3 ' + (isError ? 'text-danger' : 'text-muted');
+                messageEl.textContent = text || '';
+            }
+
+            function renderRows(rows, targetId, emptyText, mapFn) {
+                var target = document.getElementById(targetId);
+                if (!target) return;
+                if (!rows || !rows.length) {
+                    target.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">' + emptyText + '</td></tr>';
+                    return;
+                }
+                target.innerHTML = rows.map(mapFn).join('');
+            }
+
+            function updateState(state) {
+                if (!state) return;
+                var currentBid = document.getElementById('auctionCurrentBid');
+                var nextBid = document.getElementById('auctionNextBid');
+                var bidCount = document.getElementById('auctionBidCount');
+                var participantCount = document.getElementById('auctionParticipantCount');
+                var statusText = document.getElementById('auctionStatusText');
+                var thresholdBid = document.getElementById('auctionThresholdBid');
+                var bidderCount = document.getElementById('auctionBidderCount');
+                if (currentBid) currentBid.textContent = state.guncelTeklifTutari != null ? '₺' + state.guncelTeklifTutari.toFixed(2).replace(/\.00$/, '') : '-';
+                if (nextBid) nextBid.textContent = '₺' + state.sonrakiMinimumTeklif.toFixed(2).replace(/\.00$/, '');
+                if (thresholdBid) thresholdBid.textContent = state.kazananEsikTeklifTutari != null ? '₺' + state.kazananEsikTeklifTutari.toFixed(2).replace(/\.00$/, '') : 'Acilis fiyati';
+                if (bidderCount) bidderCount.textContent = state.teklifVerenSayisi;
+                if (bidCount) bidCount.textContent = state.teklifSayisi;
+                if (participantCount) participantCount.textContent = state.katilimciSayisi;
+                if (statusText) statusText.textContent = state.durumText;
+                if (state.bitisTarihi) {
+                    countdownTarget = state.bitisTarihi;
+                    renderCountdown(countdownTarget);
+                }
+                renderRows(state.sonTeklifler, 'auctionBidRows', 'Henüz teklif yok.', function (bid) {
+                    return '<tr><td>' + bid.kullaniciAdSoyad + '</td><td>₺' + bid.tutar.toFixed(2).replace(/\.00$/, '') + '</td><td>' + new Date(bid.tarih).toLocaleString('tr-TR') + '</td><td>' + (bid.liderMi ? 'Lider' : '') + '</td></tr>';
+                });
+                renderRows(state.kazananlar, 'auctionWinnerRows', 'Sonuçlar aciklandiginda burada gösterilecek.', function (winner) {
+                    return '<tr><td>' + winner.siraNo + '</td><td>' + winner.kullaniciAdSoyad + '</td><td>₺' + winner.teklifTutari.toFixed(2).replace(/\.00$/, '') + '</td><td>₺' + winner.ekÖdemeTutari.toFixed(2).replace(/\.00$/, '') + '</td></tr>';
+                });
+                var bidInput = document.getElementById('auctionBidInput');
+                if (bidInput) {
+                    bidInput.min = state.sonrakiMinimumTeklif;
+                    if (!bidInput.value || Number(bidInput.value) < Number(state.sonrakiMinimumTeklif)) {
+                        bidInput.value = state.sonrakiMinimumTeklif;
+                    }
+                }
+            }
+
+            function pollState() {
+                fetch(stateUrl, { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (payload) {
+                        if (payload && payload.ok) updateState(payload.state);
+                    });
+            }
+
+            var form = document.getElementById('auctionBidForm');
+            if (form) {
+                form.addEventListener('submit', function (ev) {
+                    ev.preventDefault();
+                    var input = document.getElementById('auctionBidInput');
+                    var token = form.querySelector('input[name="__RequestVerificationToken"]');
+                    fetch(bidUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                        },
+                        body: '__RequestVerificationToken=' + encodeURIComponent(token.value) + '&teklif=' + encodeURIComponent(input.value)
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (payload) {
+                        setMessage(payload.message, !payload.ok);
+                        if (payload.ok && payload.state) updateState(payload.state);
+                    })
+                    .catch(function () { setMessage('Teklif gonderilemedi.', true); });
+                });
+            }
+
+            if (window.jQuery && jQuery.hubConnection && jQuery.connection && jQuery.connection.auctionHub) {
+                jQuery.connection.auctionHub.client.auctionUpdated = function (state) {
+                    updateState(state);
+                };
+                jQuery.connection.hub.start().done(function () {
+                    jQuery.connection.auctionHub.server.joinAuctionGroup(auctionId);
+                }).fail(function () {
+                    setInterval(pollState, 10000);
+                });
+            } else {
+                setInterval(pollState, 10000);
+            }
+        })();
+    </script>
+}

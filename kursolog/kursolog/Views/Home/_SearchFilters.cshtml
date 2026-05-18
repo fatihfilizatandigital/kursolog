@@ -1,0 +1,214 @@
+@model kursolog.Controllers.SearchFilterState
+@using System.Globalization
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var formId = ViewData["FormId"] as string ?? "searchFiltForm";
+    var title = ViewData["Title"] as string ?? "Arama filtreleri";
+    var subtitle = ViewData["Subtitle"] as string ?? "Sonuçları hızla daraltın.";
+    var formAction = ViewData["FormAction"] as string ?? Url.Action("Index", "Home");
+    var resetUrl = ViewData["ResetUrl"] as string ?? Url.Action("Index", "Home");
+    var hideResultType = ViewData["HideResultType"] as bool? ?? false;
+    var hideCategoryFilters = ViewData["HideCategoryFilters"] as bool? ?? false;
+    var anaSecenekler = (Model.AnaKategoriSecenekleri != null && Model.AnaKategoriSecenekleri.Count > 0)
+        ? Model.AnaKategoriSecenekleri
+        : (ViewData["AnaKategoriSecenekleri"] as List<kursolog.Controllers.KategoriSidebarModel> ?? new List<kursolog.Controllers.KategoriSidebarModel>());
+    Func<IEnumerable<kursolog.Controllers.KategoriSidebarModel>, List<kursolog.Controllers.KategoriSidebarModel>> Flatten = null;
+    Flatten = (nodes) =>
+    {
+        var all = new List<kursolog.Controllers.KategoriSidebarModel>();
+        foreach (var n in nodes ?? new List<kursolog.Controllers.KategoriSidebarModel>())
+        {
+            all.Add(n);
+            if (n.AltKategoriler != null && n.AltKategoriler.Count > 0) all.AddRange(Flatten(n.AltKategoriler));
+        }
+        return all;
+    };
+    var seciliAna = anaSecenekler.FirstOrDefault(x => x.Id == (Model.AnaKategoriId ?? 0));
+    var seciliNode = Model.AltKategoriId.HasValue
+        ? Flatten(anaSecenekler).FirstOrDefault(x => x.Id == Model.AltKategoriId.Value)
+        : seciliAna;
+    var aktifNode = seciliNode ?? seciliAna;
+    var aktifCocuklar = (Model.AltKategoriSecenekleri != null && Model.AltKategoriSecenekleri.Count > 0)
+        ? Model.AltKategoriSecenekleri
+        : (aktifNode != null ? aktifNode.AltKategoriler : anaSecenekler);
+    var seciliKategoriId = Model.AltKategoriId ?? Model.AnaKategoriId;
+    var seciliKategoriAd = aktifNode != null ? aktifNode.Ad : null;
+    var backParentId = aktifNode != null ? aktifNode.UstKategoriId : null;
+    var kurumSecenekleri = (Model.KurumSecenekleri != null && Model.KurumSecenekleri.Count > 0)
+        ? Model.KurumSecenekleri
+        : (ViewData["KurumSecenekleri"] as List<kursolog.Controllers.SearchFilterOption> ?? new List<kursolog.Controllers.SearchFilterOption>());
+}
+
+<div class="card border-0 shadow-sm kategori-filtre-card">
+    <div class="card-body p-3 p-lg-4">
+        <h2 class="h5 fw-bold text-dark mb-1">@title</h2>
+        <p class="small text-muted mb-3">@subtitle</p>
+        <form method="get" action="@formAction" id="@formId" class="kategori-filtre-form">
+            <input type="hidden" name="siralama" value="@(string.IsNullOrWhiteSpace(Model.Siralama) ? "default" : Model.Siralama)" />
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1" for="@(formId)_q">Arama</label>
+                <input type="search" name="q" id="@(formId)_q" class="form-control form-control-sm" placeholder="Kurs, kurum veya hedef ara…" value="@Model.Query" autocomplete="off" />
+            </div>
+            @if (!hideResultType)
+            {
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1" for="@(formId)_type">Sonuç türü</label>
+                    <select name="sonucTuru" id="@(formId)_type" class="form-select form-select-sm">
+                        <option value="all" @(Model.SonucTuru == "all" ? "selected" : null)>Hepsi</option>
+                        <option value="courses" @(Model.SonucTuru == "courses" ? "selected" : null)>Sadece kurslar</option>
+                        <option value="kurumlar" @((Model.SonucTuru == "kurumlar" || Model.SonucTuru == "institutions") ? "selected" : null)>Sadece kurumlar</option>
+                    </select>
+                </div>
+            }
+            @if (!hideCategoryFilters)
+            {
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Kategori</label>
+                    <input type="hidden" name="anaKategoriId" id="@(formId)_anaKat" value="@(Model.AnaKategoriId.HasValue ? Model.AnaKategoriId.Value.ToString() : "")" />
+                    <input type="hidden" name="altKategoriId" id="@(formId)_altKat" value="@(Model.AltKategoriId.HasValue ? Model.AltKategoriId.Value.ToString() : "")" />
+                    <input type="hidden" id="@(formId)_parentTarget" value="@(backParentId.HasValue ? backParentId.Value.ToString() : "")" />
+                    <div class="border rounded-3 p-2">
+                        @if (seciliKategoriId.HasValue)
+                        {
+                            <div class="small text-muted mb-2">Seçili: <strong>@seciliKategoriAd</strong></div>
+                        }
+                        <div class="d-grid gap-1" id="@(formId)_katList">
+                            @foreach (var item in aktifCocuklar)
+                            {
+                                var hasChildren = item.AltKategoriler != null && item.AltKategoriler.Count > 0;
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm text-start flex-grow-1 js-kat-pick"
+                                            data-id="@item.Id" data-parent-id="@(item.UstKategoriId.HasValue ? item.UstKategoriId.Value.ToString() : "")" data-name="@item.Ad" data-root="@(Model.AnaKategoriId.HasValue ? Model.AnaKategoriId.Value : item.Id)">
+                                        @item.Ad (@item.KursSayisi)
+                                    </button>
+                                    @if (hasChildren)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light border js-kat-drill"
+                                                data-id="@item.Id" data-parent-id="@(item.UstKategoriId.HasValue ? item.UstKategoriId.Value.ToString() : "")" data-name="@item.Ad" data-root="@(Model.AnaKategoriId.HasValue ? Model.AnaKategoriId.Value : item.Id)">
+                                            +
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        @if (seciliKategoriId.HasValue)
+                        {
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" class="btn btn-link btn-sm px-0" id="@(formId)_backToParent">Ust kategoriye don</button>
+                                <button type="button" class="btn btn-link btn-sm px-0 text-danger" id="@(formId)_clearCategory">Kategoriyi temizle</button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1" for="@(formId)_kurum">Kurumlar</label>
+                <select name="kurumId" id="@(formId)_kurum" class="form-select form-select-sm">
+                    <option value="">Tüm kurumlar</option>
+                    @foreach (var kurum in kurumSecenekleri)
+                    {
+                        <option value="@kurum.Id" @(Model.KurumId == kurum.Id ? "selected" : null)>@kurum.Ad (@kurum.Sayi)</option>
+                    }
+                </select>
+                <p class="small text-muted mt-1 mb-0">Seçili kategoriye gore kurs veren kurumlar listelenir.</p>
+            </div>
+            <div class="mb-3">
+                <span class="form-label small fw-semibold d-block mb-1">Konum</span>
+                <select name="sehir" id="katFiltSehir" class="form-select form-select-sm mb-2" aria-label="İl"></select>
+                <select name="ilce" id="katFiltIlce" class="form-select form-select-sm" aria-label="İlçe"></select>
+                <input type="hidden" name="lat" id="katLat" value="@(Model.Lat.HasValue ? Model.Lat.Value.ToString(ci) : "")" />
+                <input type="hidden" name="lng" id="katLng" value="@(Model.Lng.HasValue ? Model.Lng.Value.ToString(ci) : "")" />
+                <p class="small text-muted mt-2 mb-0">Üst menüdeki arama bölgesi ile senkron çalışır. Örgün kurslar konuma göre daralır.</p>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="@(formId)_fmin">Min. fiyat (₺)</label>
+                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="@(formId)_fmin" name="fiyatMin" value="@(Model.FiyatMin.HasValue ? Model.FiyatMin.Value.ToString("0.##", ci) : "")" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1" for="@(formId)_fmax">Max. fiyat (₺)</label>
+                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="@(formId)_fmax" name="fiyatMax" value="@(Model.FiyatMax.HasValue ? Model.FiyatMax.Value.ToString("0.##", ci) : "")" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1" for="@(formId)_puan">Minimum puan</label>
+                <select class="form-select form-select-sm" id="@(formId)_puan" name="puanMin">
+                    <option value="">Fark etmez</option>
+                    @for (var p = 5; p >= 1; p--)
+                    {
+                        <option value="@p" @(Model.PuanMin == p ? "selected" : null)>@p ve üzeri ★</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <span class="form-label small fw-semibold d-block mb-1">Eğitim tipi</span>
+                <div class="btn-group btn-group-sm w-100 flex-wrap" role="group">
+                    <input type="radio" class="btn-check" name="egitim" id="@(formId)_eg_hepsi" value="" @(string.IsNullOrEmpty(Model.Egitim) ? "checked" : null) autocomplete="off" />
+                    <label class="btn btn-outline-secondary" for="@(formId)_eg_hepsi">Tümü</label>
+                    <input type="radio" class="btn-check" name="egitim" id="@(formId)_eg_on" value="online" @(Model.Egitim == "online" ? "checked" : null) autocomplete="off" />
+                    <label class="btn btn-outline-secondary" for="@(formId)_eg_on">Online</label>
+                    <input type="radio" class="btn-check" name="egitim" id="@(formId)_eg_org" value="orgun" @(Model.Egitim == "orgun" ? "checked" : null) autocomplete="off" />
+                    <label class="btn btn-outline-secondary" for="@(formId)_eg_org">Örgün</label>
+                </div>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Filtreleri uygula</button>
+                <a href="@resetUrl" class="btn btn-outline-secondary btn-sm">Temizle</a>
+                <a href="@Url.Action("Index", "Home")" class="btn btn-link btn-sm text-decoration-none px-0">← Ana sayfa</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var form = document.getElementById('@formId');
+        if (!form) return;
+        var ana = document.getElementById('@(formId)_anaKat');
+        var alt = document.getElementById('@(formId)_altKat');
+        var back = document.getElementById('@(formId)_backToParent');
+        var parentTarget = document.getElementById('@(formId)_parentTarget');
+        var clearBtn = document.getElementById('@(formId)_clearCategory');
+        var picks = form.querySelectorAll('.js-kat-pick');
+        var drills = form.querySelectorAll('.js-kat-drill');
+        picks.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-id');
+                var root = btn.getAttribute('data-root');
+                if (ana) ana.value = root || id || '';
+                if (alt) alt.value = (root && root !== id) ? id : '';
+                form.submit();
+            });
+        });
+        drills.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-id');
+                var root = btn.getAttribute('data-root');
+                if (ana) ana.value = root || id || '';
+                if (alt) alt.value = id || '';
+                form.submit();
+            });
+        });
+        if (back && alt && form) {
+            back.addEventListener('click', function () {
+                var parentId = parentTarget ? parentTarget.value : '';
+                if (parentId) {
+                    if (ana.value && parentId === ana.value) alt.value = '';
+                    else alt.value = parentId;
+                } else if (alt.value) {
+                    alt.value = '';
+                } else {
+                    ana.value = '';
+                }
+                form.submit();
+            });
+        }
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                ana.value = '';
+                alt.value = '';
+                form.submit();
+            });
+        }
+    })();
+</script>

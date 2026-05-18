@@ -1,0 +1,147 @@
+@model kursolog.Controllers.KurumBuyumeViewModel
+@{
+    ViewBag.Title = "Büyüme merkezi";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumIlanlarim", "Account")" class="btn btn-outline-secondary">İlan yönetimi</a>
+    <a href="@Url.Action("KurumIlanEkle", "Account")" class="btn btn-primary">Yeni ilan</a>
+}
+
+<div class="row g-4">
+    @if (!Model.UrunIlanV2Hazir)
+    {
+        <div class="col-12">
+            <div class="alert alert-warning mb-0">
+                Ürün-ılan (V2) tabloları hazir degil. Personel tarafında ılan modülü açıldıktan sonra bu özet dolacaktir.
+            </div>
+        </div>
+    }
+    @if (Model.UrunIlanV2Hazir && !Model.IlanMarketplaceKolonuHazir)
+    {
+        <div class="col-12">
+            <div class="alert alert-info mb-0">
+                <strong>Marketplace kolonu yok.</strong> Veritabanında <code>İlan.MarketplaceCheckoutIzni</code> kolonu yok; tüm yayın ilanlari premium sayiliyor. Betiği uyguladıktan sonra premium / bilgilendirme ayrimi gorunur.
+            </div>
+        </div>
+    }
+    @if (!Model.VitrinKampanyaTablosuHazir)
+    {
+        <div class="col-12">
+            <div class="alert alert-info mb-0">
+                Ana sayfa slider talepleri için <code>KursVitrinKampanya</code> tablosu bulunamadı; slider karti sınırlı bilgi gösterir.
+            </div>
+        </div>
+    }
+    @if (!Model.KurumVitrinSayfasiHazir)
+    {
+        <div class="col-12">
+            <div class="alert alert-info mb-0">
+                Kurum vitrin sayfası kolonları eksik olabilir. <code>App_Data/012_Kurum_Vitrin_Sayfa.sql</code> ile kurum sayfası modülünu tamamlayin.
+            </div>
+        </div>
+    }
+
+    @if (Model.UrunIlanV2Hazir && Model.ToplamYayinIlan == 0)
+    {
+        <div class="col-12">
+            <div class="ogrenci-empty-state border rounded-3 p-4 bg-light">
+                <h3 class="ogrenci-empty-title">Henüz yayın ılan yok</h3>
+                <p class="ogrenci-empty-text mb-3">Büyüme merkezi özetleri ilanlarınız geldikçe dolacak. İlk ılaninizi acarak marketplace ve müzayede seçeneklerini kullanmaya başlayabilirsiniz.</p>
+                <div class="ogrenci-inline-actions justify-content-center flex-wrap">
+                    <a href="@Url.Action("KurumIlanEkle", "Account")" class="btn btn-primary">İlk ilanı ekle</a>
+                    <a href="@Url.Action("KurumIlanlarim", "Account")" class="btn btn-outline-secondary">Taslakları kontrol et</a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="col-md-6 col-xl-4">
+        <div class="ogrenci-panel-card h-100 d-flex flex-column">
+            <span class="ogrenci-sidebar-label">İlan ve marketplace</span>
+            <h2 class="ogrenci-card-title">Yayın özeti</h2>
+            <p class="ogrenci-card-text flex-grow-1">
+                Toplam <strong>@Model.ToplamYayinIlan</strong> yayın ılan;
+                @if (Model.IlanMarketplaceKolonuHazir)
+                {
+                    <text>marketplace açık <strong>@Model.PremiumMarketplaceIlan</strong>, bilgilendirme <strong>@Model.BilgilendirmeIlan</strong>.</text>
+                }
+                else
+                {
+                    <text>marketplace ayrimi için şema güncellenmeli.</text>
+                }
+            </p>
+            <div class="ogrenci-inline-actions flex-wrap mt-2">
+                <a href="@Url.Action("KurumIlanlarim", "Account")" class="btn btn-outline-primary btn-sm">Tüm ilanlar</a>
+                <a href="@Url.Action("KurumIlanEkle", "Account")" class="btn btn-primary btn-sm">Yeni ilan</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="ogrenci-panel-card h-100 d-flex flex-column">
+            <span class="ogrenci-sidebar-label">Müzayede ve hemen al</span>
+            <h2 class="ogrenci-card-title">Açık artırma</h2>
+            <p class="ogrenci-card-text flex-grow-1">
+                Müzayede tipinde aktif ılan: <strong>@Model.MuzayedeIlanSayisi</strong>.
+                @if (Model.AcikArtirmaSistemiHazir)
+                {
+                    <text> Aktif müzayede kaydi: <strong>@Model.AktifMuzayedeKaydi</strong>.</text>
+                }
+                else
+                {
+                    <text> Açık artırma tabloları hazir degil.</text>
+                }
+            </p>
+            <div class="ogrenci-inline-actions flex-wrap mt-2">
+                <a href="@Url.Action("KurumListe", "Auction")" class="btn btn-outline-primary btn-sm">Müzayede paneli</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="ogrenci-panel-card h-100 d-flex flex-column">
+            <span class="ogrenci-sidebar-label">Ana sayfa hero</span>
+            <h2 class="ogrenci-card-title">Slider reklami</h2>
+            @if (Model.VitrinKampanyaTablosuHazir)
+            {
+                <p class="ogrenci-card-text flex-grow-1">
+                    Bekleyen talep: <strong>@Model.SliderBekleyenTalep</strong> &middot; Yayında: <strong>@Model.SliderYayindaSlot</strong> &middot; Red: <strong>@Model.SliderReddedilenTalep</strong>.
+                </p>
+                <p class="small text-muted mb-0">Günlük ücret (bilgi): <strong>@Model.SliderGunlukFiyat.ToString("N0")</strong> TL; @Model.SliderMinGun&ndash;@Model.SliderMaxGun gun aralığı.</p>
+            }
+            else
+            {
+                <p class="ogrenci-card-text flex-grow-1 text-muted">Özet için vitrin kampanya tablosu gerekli.</p>
+            }
+            <div class="ogrenci-inline-actions flex-wrap mt-2">
+                <a href="@Url.Action("KurumSliderReklamlarim", "Account")" class="btn btn-outline-primary btn-sm">Taleplerim</a>
+                <a href="@Url.Action("KurumSliderReklamEkle", "Account")" class="btn btn-primary btn-sm">Talep aç</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="ogrenci-panel-card h-100 d-flex flex-column">
+            <span class="ogrenci-sidebar-label">Kurum sayfam</span>
+            <h2 class="ogrenci-card-title">Herkese açık vitrin</h2>
+            <p class="ogrenci-card-text flex-grow-1">
+                Kurum detay sayfanızı metin ve galeri ile zenginlestirin; ana sayfa sliderdan bağımsız, kalıcı vitrin alanidir.
+            </p>
+            <div class="ogrenci-inline-actions flex-wrap mt-2">
+                <a href="@Url.Action("KurumVitrin", "Account")" class="btn btn-outline-primary btn-sm">Kurum sayfam</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="ogrenci-panel-card h-100 d-flex flex-column border-secondary border-opacity-25">
+            <span class="ogrenci-sidebar-label text-muted">Yakında</span>
+            <h2 class="ogrenci-card-title">Populer vitrin (ana sayfa)</h2>
+            <p class="ogrenci-card-text flex-grow-1 text-muted mb-0">
+                Ana sayfadaki populer slider alani için kurum talep akisi henüz açılmadı. Mevcut hero slider taleplerini yukaridaki karttan yönetebilirsiniz.
+            </p>
+        </div>
+    </div>
+</div>

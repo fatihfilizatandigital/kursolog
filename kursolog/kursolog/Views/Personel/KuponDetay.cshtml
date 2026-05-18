@@ -1,0 +1,103 @@
+@model kursolog.Controllers.KuponDetayViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Kupon detayi: " + Model.Kupon.Kod;
+    var k = Model.Kupon;
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => System.Array.Exists(yetkiler, x => string.Equals(x, kod, StringComparison.OrdinalIgnoreCase));
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["PersonelMesaj"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="modüle-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h5 mb-0">@k.Ad</h2>
+                    <small class="text-muted">Kod: <code>@k.Kod</code></small>
+                </div>
+                @if (hasYetki(YetkiKodlari.KuponlarYaz))
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("KuponDuzenle", "Personel", new { id = k.Id })">Duzenle</a>
+                }
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(k.Aciklama))
+                {
+                    <p>@k.Aciklama</p>
+                }
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-4">Indirim</dt><dd class="col-sm-8">@k.IndirimMetni @(k.MaxIndirimTavanTry.HasValue ? " (tavan " + k.MaxIndirimTavanTry.Value.ToString("0.##") + " TL)" : "")</dd>
+                    <dt class="col-sm-4">Finansman</dt><dd class="col-sm-8">@k.FinansmanMetni</dd>
+                    <dt class="col-sm-4">Min sepet</dt><dd class="col-sm-8">@(k.MinSepetTutarTry.HasValue ? k.MinSepetTutarTry.Value.ToString("0.##") + " TL" : "-")</dd>
+                    <dt class="col-sm-4">Baslangic</dt><dd class="col-sm-8">@(k.BaslangicUtc.HasValue ? k.BaslangicUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</dd>
+                    <dt class="col-sm-4">Bitis</dt><dd class="col-sm-8">@(k.BitisUtc.HasValue ? k.BitisUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</dd>
+                    <dt class="col-sm-4">Kullanim</dt><dd class="col-sm-8">@k.KullanimSayisi@(k.ToplamKullanimLimit.HasValue ? " / " + k.ToplamKullanimLimit.Value : "")</dd>
+                    <dt class="col-sm-4">Kisi limiti</dt><dd class="col-sm-8">@(k.KullaniciBasiLimit.HasValue ? k.KullaniciBasiLimit.Value.ToString() : "-")</dd>
+                    <dt class="col-sm-4">Panele alinabilir</dt><dd class="col-sm-8">@(k.KullaniciAktifEdebilir ? "Evet" : "Hayir")</dd>
+                    <dt class="col-sm-4">Gizli</dt><dd class="col-sm-8">@(k.Gizli ? "Evet" : "Hayir")</dd>
+                    <dt class="col-sm-4">Banner</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(k.BannerMetin) ? "-" : k.BannerMetin)</dd>
+                    <dt class="col-sm-4">Aktif</dt><dd class="col-sm-8">@(k.Aktif ? "Evet" : "Hayir")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="modüle-card">
+            <div class="card-header"><h2 class="h6 mb-0">Kapsam</h2></div>
+            <div class="card-body">
+                @if (k.Hedefler == null || k.Hedefler.Count == 0)
+                {
+                    <p class="mb-0">Tum ilanlara uygulanabilir.</p>
+                }
+                else
+                {
+                    <ul class="mb-0 small">
+                        @foreach (var h in k.Hedefler)
+                        {
+                            var key = (h.HedefTip == KuponHedefTipi.Ilan ? "I" : h.HedefTip == KuponHedefTipi.Kurum ? "U" : "K") + ":" + h.HedefId;
+                            var ad = Model.HedefAdlari.ContainsKey(key) ? Model.HedefAdlari[key] : "#" + h.HedefId;
+                            var tipMetin = h.HedefTip == KuponHedefTipi.Ilan ? "Ilan" : h.HedefTip == KuponHedefTipi.Kurum ? "Kurum" : "Kategori";
+                            <li>@tipMetin: @ad</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="modüle-card">
+            <div class="card-header"><h2 class="h6 mb-0">Kullanim gecmisi</h2></div>
+            <div class="card-body">
+                @if (Model.Kullanimlar.Count == 0)
+                {
+                    <div class="empty-state">Henuz kullanim yok.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Tarih</th><th>Kullanici</th><th>Siparis</th><th class="text-end">Indirim</th></tr></thead>
+                            <tbody>
+                                @foreach (var u in Model.Kullanimlar)
+                                {
+                                    <tr>
+                                        <td>@u.KullanimTarihiUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td><small>@u.KullaniciEmail</small></td>
+                                        <td>@(u.SiparisId.HasValue ? "#" + u.SiparisId.Value : "-")</td>
+                                        <td class="text-end">@u.IndirimTutarTry.ToString("0.##") TL</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

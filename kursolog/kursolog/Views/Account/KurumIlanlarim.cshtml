@@ -1,0 +1,21 @@
+@model List<kursolog.Controllers.KurumIlanModel>
+@{
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.Title = ViewBag.Title ?? "İlanlarım";
+    ViewBag.KurumPageTitle = ViewBag.KurumPageTitle ?? ViewBag.Title;
+    ViewBag.KurumPageDescription = ViewBag.KurumPageDescription ?? "Sadece personelin izin verdiği ürünlerden açtığınız ilanlar.";
+    ViewBag.KurumIlanSekmesi = ViewBag.KurumIlanSekmesi ?? "tum";
+}
+
+@if (TempData["KurumKursMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+}
+
+@Html.Partial("_KurumIlanYonetimSekmeleri")
+
+<div class="d-flex justify-content-end mb-3">
+    <a class="btn btn-primary btn-sm" href="@Url.Action("KurumIlanEkle","Account")">Yeni ilan</a>
+</div>
+
+@Html.Partial("_KurumIlanlarimTablosu", Model)

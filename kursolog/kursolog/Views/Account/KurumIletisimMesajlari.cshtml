@@ -1,0 +1,72 @@
+@model kursolog.Controllers.KurumIletisimMesajViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.Title = "Iletisim mesajlari";
+    var okunmamis = Model.Mesajlar.Count(m => !m.OkundumMi);
+}
+
+<div class="ogrenci-panel-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="ogrenci-sidebar-label">Iletisim</span>
+            <h2 class="ogrenci-card-title mb-0">Gelen mesajlar</h2>
+            <small class="text-muted">@Model.Mesajlar.Count toplam, @okunmamis okunmamis</small>
+        </div>
+        @if (okunmamis > 0)
+        {
+            <form method="post" action="@Url.Action("KurumIletisimMesajlariTopluOkundu", "Account")">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Tumunu okundu yap</button>
+            </form>
+        }
+    </div>
+
+    @if (!Model.TabloHazir)
+    {
+        <div class="alert alert-warning">Iletisim mesajlari altyapisi henuz hazir degil. <code>App_Data/042_Kurum_Profil_Detay.sql</code> betigini calistirin.</div>
+    }
+    else if (Model.Mesajlar.Count == 0)
+    {
+        <div class="alert alert-secondary">Henuz iletisim formundan mesaj gelmedi.</div>
+    }
+    else
+    {
+        <div class="kurum-mesaj-list">
+            @foreach (var m in Model.Mesajlar)
+            {
+                <div class="kurum-mesaj-item @(m.OkundumMi ? "" : "is-unread")">
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <strong>@m.AdSoyad</strong>
+                                @if (!m.OkundumMi)
+                                {
+                                    <span class="badge bg-primary">Yeni</span>
+                                }
+                                <small class="text-muted">@m.OlusturmaTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(m.Konu))
+                            {
+                                <div class="fw-semibold">@m.Konu</div>
+                            }
+                            <div class="small text-muted mb-2">
+                                @if (!string.IsNullOrWhiteSpace(m.Email)) { <span><a href="mailto:@m.Email">@m.Email</a></span> }
+                                @if (!string.IsNullOrWhiteSpace(m.Telefon)) { <span class="ms-2"><a href="tel:@m.Telefon">@m.Telefon</a></span> }
+                            </div>
+                            <p class="mb-0" style="white-space:pre-wrap;">@m.Mesaj</p>
+                        </div>
+                        <div class="text-end">
+                            @if (!m.OkundumMi)
+                            {
+                                <form method="post" action="@Url.Action("KurumIletisimMesajOkundu", "Account", new { mesajId = m.Id })">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Okundu</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

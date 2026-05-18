@@ -1,0 +1,71 @@
+@model kursolog.Controllers.KurumSliderReklamListeViewModel
+@using System.Globalization
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Ana sayfa slider";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    var ci = CultureInfo.InvariantCulture;
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumSliderReklamEkle", "Account")" class="btn btn-primary btn-sm">Yeni talep</a>
+}
+
+@if (TempData["KurumSliderMesaj"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @TempData["KurumSliderMesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!Model.TabloHazir)
+{
+    <div class="alert alert-warning">Vitrin kampanya tablosu yok. Once App_Data/029_KursVitrinKampanya.sql ve ardindan 030_KursVitrinKampanya_SliderGörsel.sql betiklerini çalıştırin.</div>
+}
+else if (Model.Satirlar.Count == 0)
+{
+    <div class="empty-state">Henüz slider talebiniz yok. Yukaridaki &quot;Yeni talep&quot; ile başlayın.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle ogrenci-table-card">
+            <thead>
+                <tr>
+                    <th>Kurs</th>
+                    <th>Dönem (UTC)</th>
+                    <th>Tutar</th>
+                    <th>Durum</th>
+                    <th>Slider</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Satirlar)
+                {
+                    string durumTxt;
+                    if (s.Durum == VitrinKampanyaDurumlari.Beklemede) { durumTxt = "Beklemede"; }
+                    else if (s.Durum == VitrinKampanyaDurumlari.Yayinda) { durumTxt = s.OdendiMi ? "Yayında" : "Onay bekliyor"; }
+                    else if (s.Durum == VitrinKampanyaDurumlari.Reddedildi) { durumTxt = "Reddedildi"; }
+                    else { durumTxt = "Durum " + s.Durum; }
+                    <tr>
+                        <td>@s.KursBaslik</td>
+                        <td class="small">
+                            @s.BaslangicUtc.ToString("yyyy-MM-dd", ci) – @s.BitisUtc.ToString("yyyy-MM-dd", ci)
+                            <span class="text-muted">(bitis haric)</span>
+                        </td>
+                        <td>₺@s.Tutar.ToString("0.##", ci)</td>
+                        <td>@durumTxt</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(s.SliderGorselUrl))
+                            {
+                                <a href="@AppPathHelper.ResolveUrl(Url, s.SliderGorselUrl)" target="_blank" rel="noopener">Onizle</a>
+                            }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

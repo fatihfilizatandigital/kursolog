@@ -1,0 +1,456 @@
+@model kursolog.Controllers.KursDetayViewModel
+@using System.Collections.Generic
+@using System.Globalization
+@using System.Linq
+@using kursolog.Helpers
+@using kursolog.Models
+@{
+    ViewBag.Title = Model.Ad;
+    var ci = CultureInfo.InvariantCulture;
+    var konumVar = !Model.Online && (!string.IsNullOrWhiteSpace(Model.KonumSehir) || !string.IsNullOrWhiteSpace(Model.KonumIlce) || !string.IsNullOrWhiteSpace(Model.KonumAdres));
+    var ilIlceOzet = string.Join(", ", new[] { Model.KonumIlce, Model.KonumSehir }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var tumGorseller = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.KapakGorsel))
+    {
+        tumGorseller.Add(Model.KapakGorsel);
+    }
+    foreach (var g in Model.Galeri.Where(x => !string.IsNullOrWhiteSpace(x)))
+    {
+        if (!tumGorseller.Any(x => string.Equals(x, g, StringComparison.OrdinalIgnoreCase)))
+        {
+            tumGorseller.Add(g);
+        }
+    }
+    var anaGorsel = tumGorseller.Count > 0 ? tumGorseller[0] : null;
+    var puanText = Model.OrtalamaPuan.HasValue ? Model.OrtalamaPuan.Value.ToString("0.0", ci) : "Yeni";
+    var kurumPuanText = Model.KurumOrtalamaPuan.HasValue ? Model.KurumOrtalamaPuan.Value.ToString("0.0", ci) : null;
+    var donusUrl = Request != null ? Request.RawUrl : null;
+    var kursArsivli = Model.ArsivlendiMi;
+    var hemenAlUygun = Model.MarketplaceCheckoutIzni && Model.OturumOgrenciMi && !Model.KursaKayitli && !kursArsivli && Model.AcikArtirmaMi
+        && Model.IlanHemenAlFiyat.HasValue && Model.Kontenjan.HasValue && Model.KayitliOgrenciSayisi < Model.Kontenjan.Value
+        && Model.AcikArtirmaDurum.HasValue
+        && (Model.AcikArtirmaDurum.Value == AuctionDurumlari.Zamanlandi || Model.AcikArtirmaDurum.Value == AuctionDurumlari.Canli);
+    string muzayedePublicHref = null;
+    if (Model.AcikArtirmaMi && Model.AuctionId.HasValue)
+    {
+        muzayedePublicHref = AuctionHelper.GetPublicUrl(Url, Model.AuctionSlug, Model.AuctionId.Value);
+    }
+}
+
+<div class="kurs-detay-shell">
+    <div class="container kurs-detay-page py-3 py-lg-4">
+    @if (TempData["KursDetayMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["KursDetayMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+    @{
+        var panelKupon = ViewBag.PanelKupon as kursolog.Helpers.KuponOzet;
+    }
+    @if (panelKupon != null)
+    {
+        @Html.Partial("_KuponBanner", panelKupon)
+    }
+    @if (kursArsivli)
+    {
+        <div class="alert alert-warning" role="alert">
+            Bu kurs yayından kalkti. Yeni kayıt kapali, ancak onceki öğrenciler detaylari görüntülemeye devam edebilir.
+        </div>
+    }
+    @if (Model.AcikArtirmaMi && Model.AuctionId.HasValue && Model.MarketplaceCheckoutIzni)
+    {
+        <div class="alert alert-info" role="alert">
+            Bu kurs açık artirma modeliyle sunuluyor. Depozito ödemesi, canli teklif ve kazanan ekrani icin
+            <a href="@(muzayedePublicHref)">acik artirma detayina gidin</a>.
+        </div>
+    }
+    else if (Model.AcikArtirmaMi && Model.AuctionId.HasValue && !Model.MarketplaceCheckoutIzni)
+    {
+        <div class="alert alert-warning" role="alert">
+            Bu ılan bilgilendirme amaclidir; site uzerinden teklif, depozito veya hemen al ile satin alim kapalidir. Kayıt ve ödeme için aşağıdaki kurum bağlantısini kullanin.
+        </div>
+    }
+
+    <div class="kurs-detay-mobile-bar d-lg-none mb-3 p-3 rounded-3 border-0 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="min-w-0">
+                <div class="text-muted small">Fiyat</div>
+                <div class="kurs-detay-price-inline fw-bold text-primary">₺@Model.Fiyat.ToString("N0", ci)</div>
+            </div>
+                @if (Model.OturumOgrenciMi)
+                {
+                    <form action="@Url.Action("KursFavoriDegistir", "Account")" method="post" class="mb-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="kursId" value="@Model.Id" />
+                        <input type="hidden" name="donusUrl" value="@donusUrl" />
+                        <button type="submit" class="btn btn-favori-toggle @(Model.FavorilendiMi ? "active" : "")">@(Model.FavorilendiMi ? "Favoride" : "Favorile")</button>
+                    </form>
+                }
+            @if (Model.KursaKayitli)
+            {
+                <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-success">Zaten kayıtlısiniz</a>
+            }
+            else if (kursArsivli)
+            {
+                <span class="btn btn-outline-secondary disabled">Yayından kalkti</span>
+            }
+            else if (Model.AcikArtirmaMi && Model.AuctionId.HasValue)
+            {
+                <div class="d-flex flex-column align-items-stretch gap-2 flex-shrink-0">
+                    <a href="@AuctionHelper.GetPublicUrl(Url, Model.AuctionSlug, Model.AuctionId.Value)" class="btn btn-sepete">Teklif ekranina git</a>
+                    @if (hemenAlUygun)
+                    {
+                        using (Html.BeginForm("SepeteEkle", "Account", FormMethod.Post, new { @class = "mb-0" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kursId" value="@Model.Id" />
+                            <input type="hidden" name="hemenAl" value="true" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Hemen al · ₺@Model.IlanHemenAlFiyat.Value.ToString("N0", ci)</button>
+                        }
+                    }
+                </div>
+            }
+            else
+            {
+                <form action="@Url.Action("SepeteEkle", "Account")" method="post" class="flex-shrink-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="kursId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sepete">Sepete ekle</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7 order-2 order-lg-1">
+            <section class="kurs-detay-hero-card card border-0 shadow-sm overflow-hidden mb-4">
+                <div class="kurs-detay-gallery border-bottom">
+                    <div class="kurs-detay-gallery-main ratio ratio-16x9">
+                        @if (anaGorsel != null)
+                        {
+                            <img id="kursDetayMainImg" src="@AppPathHelper.ResolveUrl(Url, anaGorsel)" class="kurs-detay-gallery-main-img" alt="@Model.Ad" />
+                        }
+                        else
+                        {
+                            <div class="kurs-detay-gallery-placeholder d-flex align-items-center justify-content-center text-muted small">Görsel yok</div>
+                        }
+                    </div>
+                    @if (tumGorseller.Count > 1)
+                    {
+                        <div class="kurs-detay-gallery-thumbs p-2 border-top bg-white">
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                @foreach (var g in tumGorseller)
+                                {
+                                    var src = AppPathHelper.ResolveUrl(Url, g);
+                                    <button type="button" class="kurs-detay-thumb btn p-0 border rounded overflow-hidden @(g == anaGorsel ? "active" : "")" data-src="@src" aria-label="Görsel sec">
+                                        <img src="@src" alt="" class="kurs-detay-thumb-img" loading="lazy" />
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+                        <div class="min-w-0">
+                            <div class="kurs-detay-top-chips mb-2">
+                                <span class="badge rounded-pill kurs-detay-chip">@Model.KategoriAd</span>
+                                <span class="badge rounded-pill kurs-detay-chip">@(Model.Online ? "Online" : "Orgun")</span>
+                                @if (Model.KayitliOgrenciSayisi > 0)
+                                {
+                                    <span class="badge rounded-pill kurs-detay-chip kurs-detay-chip--accent">@Model.KayitliOgrenciSayisi.ToString("N0", ci) öğrenci</span>
+                                }
+                            </div>
+                            <h1 class="kurs-detay-title h3 mb-2">@Model.Ad</h1>
+                            <p class="text-muted mb-0 kurs-detay-subtitle">@Model.KisaAciklama</p>
+                        </div>
+                        <div class="kurs-detay-mini-rating">
+                            <div class="small text-muted">Genel puan</div>
+                            <div class="fw-semibold">★ @puanText</div>
+                            <div class="small text-muted">@Model.DegerlendirmeSayisi degerlendirme</div>
+                        </div>
+                    </div>
+
+                    <div class="kurs-detay-facts-grid">
+                        <div class="kurs-detay-fact-card">
+                            <span class="kurs-detay-fact-label">Egitim tipi</span>
+                            <strong>@(Model.Online ? "Online" : "Orgun")</strong>
+                        </div>
+                        <div class="kurs-detay-fact-card">
+                            <span class="kurs-detay-fact-label">Kategori</span>
+                            <strong>@Model.KategoriAd</strong>
+                        </div>
+                        <div class="kurs-detay-fact-card">
+                            <span class="kurs-detay-fact-label">Kurum</span>
+                            <strong>@Model.KurumAd</strong>
+                        </div>
+                        <div class="kurs-detay-fact-card">
+                            <span class="kurs-detay-fact-label">Fiyat</span>
+                            <strong>₺@Model.Fiyat.ToString("N0", ci)</strong>
+                        </div>
+                        <div class="kurs-detay-fact-card">
+                            <span class="kurs-detay-fact-label">Favori</span>
+                            <strong>@Model.FavoriSayisi kisi favoriledi</strong>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.UrunAd) || Model.Kontenjan.HasValue || Model.IlanBaslangicTarihi.HasValue || Model.IlanBitisTarihi.HasValue || !string.IsNullOrWhiteSpace(Model.IlanEkAciklama))
+                    {
+                        <div class="kurs-detay-inline-meta mt-3">
+                            <div class="kurs-detay-inline-meta-item">
+                                <span class="kurs-detay-fact-label">İlan bilgisi</span>
+                                <div>
+                                    @if (!string.IsNullOrWhiteSpace(Model.UrunAd))
+                                    {
+                                        <div>Ürün sablonu: @Model.UrunAd</div>
+                                    }
+                                    @if (Model.Kontenjan.HasValue)
+                                    {
+                                        <div>Kontenjan: @Model.KayitliOgrenciSayisi / @Model.Kontenjan</div>
+                                    }
+                                    @if (Model.IlanBaslangicTarihi.HasValue)
+                                    {
+                                        <div class="small text-muted">Başlangic: @Model.IlanBaslangicTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                                    }
+                                    @if (Model.IlanBitisTarihi.HasValue)
+                                    {
+                                        <div class="small text-muted">Bitis: @Model.IlanBitisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                                    }
+                                    else if (!Model.IlanBaslangicTarihi.HasValue)
+                                    {
+                                        <div class="small text-muted">Yayin süresi: sinirsiz</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(Model.IlanEkAciklama))
+                                    {
+                                        <div class="small text-muted mt-1" style="white-space: pre-wrap;">@Model.IlanEkAciklama</div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (konumVar || Model.Kategoriler.Count > 0)
+                    {
+                        <div class="kurs-detay-inline-meta mt-3">
+                            @if (konumVar)
+                            {
+                                <div class="kurs-detay-inline-meta-item">
+                                    <span class="kurs-detay-fact-label">Konum</span>
+                                    <div>
+                                        @if (!string.IsNullOrWhiteSpace(ilIlceOzet))
+                                        {
+                                            <div>@ilIlceOzet</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(Model.KonumAdres))
+                                        {
+                                            <div class="small text-muted">@Model.KonumAdres</div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            @if (Model.Kategoriler.Count > 0)
+                            {
+                                <div class="kurs-detay-inline-meta-item">
+                                    <span class="kurs-detay-fact-label">Etiketler</span>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach (var kat in Model.Kategoriler)
+                                        {
+                                            <span class="badge bg-light text-dark border">@kat</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+
+            @Html.Partial("_KursUrunDetayTabs", Model)
+        </div>
+
+        <div class="col-lg-5 order-1 order-lg-2">
+            <div class="kurs-detay-sidebar card border-0 shadow-sm sticky-lg-top">
+                <div class="card-body p-3 p-md-4">
+                    <div class="kurs-detay-sidebar-chips d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge rounded-pill kurs-detay-chip">@Model.KategoriAd</span>
+                        <span class="badge rounded-pill kurs-detay-chip">@(Model.Online ? "Online" : "Orgun")</span>
+                        @if (kursArsivli)
+                        {
+                            <span class="badge rounded-pill bg-warning text-dark">Yayından kalkti</span>
+                        }
+                        @if (Model.KayitliOgrenciSayisi > 0)
+                        {
+                            <span class="badge rounded-pill kurs-detay-chip kurs-detay-chip--accent">@Model.KayitliOgrenciSayisi.ToString("N0", ci) öğrenci</span>
+                        }
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="small text-muted">Ortalama puan</div>
+                            <div class="fw-semibold">★ @puanText</div>
+                        </div>
+                        <div class="small text-muted text-end">@Model.DegerlendirmeSayisi degerlendirme</div>
+                    </div>
+                    <div class="kurs-detay-price-display mb-1">₺@Model.Fiyat.ToString("N0", ci)</div>
+                    @if (Model.MarketplaceCheckoutIzni)
+                    {
+                        <p class="text-muted small mb-3">Fiyat ve kayıt bilgileri tek ekranda; satin alma sonrasi kurslariniza hemen erisebilirsiniz.</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-3">Gösterilen fiyat bilgilendirme amaclidir ve kuruma gore güncellenebilir. Site uzerinden satin alim yoktur; kayıt için kurum ile iletişime gecin.</p>
+                    }
+                    @if (Model.OturumOgrenciMi)
+                    {
+                        <form action="@Url.Action("KursFavoriDegistir", "Account")" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kursId" value="@Model.Id" />
+                            <input type="hidden" name="donusUrl" value="@donusUrl" />
+                            <button type="submit" class="btn btn-favori-toggle w-100 @(Model.FavorilendiMi ? "active" : "")">@(Model.FavorilendiMi ? "Favorilerde tut" : "Favorilere ekle")</button>
+                        </form>
+                        <a href="@Url.Action("OgrenciKurumMesajlar", "Account", new { kurumId = Model.KurumId, kursId = Model.Id })" class="btn btn-outline-primary w-100 btn-lg mb-3">Kuruma mesaj gonder</a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Login", "Account", new { tab = "giris", returnUrl = donusUrl })" class="btn btn-outline-primary w-100 btn-lg mb-3">Mesaj icin giris yapin</a>
+                    }
+                    @if (Model.KursaKayitli)
+                    {
+                        <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-success w-100 btn-lg mb-3">Bu kursa zaten kayıtlısiniz</a>
+                    }
+                    else if (kursArsivli)
+                    {
+                        <div class="btn btn-outline-secondary w-100 btn-lg mb-3 disabled">Yayından kalkti</div>
+                    }
+                    else if (!Model.MarketplaceCheckoutIzni)
+                    {
+                        <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)" class="btn btn-outline-primary w-100 btn-lg mb-3">Kurum ile iletişime gec</a>
+                        <p class="small text-muted mb-3">Güvenli marketplace ile site içinden satin alim için kurum premium ılan kullanabilir.</p>
+                    }
+                    else if (Model.AcikArtirmaMi && Model.AuctionId.HasValue)
+                    {
+                        <div class="d-grid gap-2 mb-3">
+                            <a href="@(muzayedePublicHref)" class="btn btn-sepete w-100 btn-lg">Canli teklif ekranina git</a>
+                            @if (hemenAlUygun)
+                            {
+                                using (Html.BeginForm("SepeteEkle", "Account", FormMethod.Post, new { @class = "mb-0" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="kursId" value="@Model.Id" />
+                                    <input type="hidden" name="hemenAl" value="true" />
+                                    <button type="submit" class="btn btn-outline-primary w-100">Hemen al · ₺@Model.IlanHemenAlFiyat.Value.ToString("N0", ci)</button>
+                                }
+                                <p class="small text-muted mb-0">Belirtilen tutardan dogrudan satin alinir; kontenjandan duser.</p>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <form action="@Url.Action("SepeteEkle", "Account")" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kursId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-sepete w-100 btn-lg">Sepete ekle</button>
+                        </form>
+                    }
+
+                    <div class="kurs-detay-sidebar-note mb-3">
+                        <div class="kurs-detay-fact-label mb-1">Neler sunuluyor?</div>
+                        <ul class="mb-0">
+                            <li>Mufredat ve aciklama tek sayfada erisilebilir.</li>
+                            <li>Satin alan öğrenciler soru sorabilir ve yildizli yorum bırakabilir.</li>
+                            <li>Kurumun diger kurslarina ayni sayfadan ulasabilirsiniz.</li>
+                        </ul>
+                    </div>
+
+                    <div class="kurs-detay-kurum-box p-3 rounded-3">
+                        <div class="text-uppercase small mb-2 kurs-detay-kurum-label">Kurum</div>
+                        <div class="d-flex align-items-start gap-3 position-relative">
+                            @if (!string.IsNullOrEmpty(Model.KurumLogoUrl))
+                            {
+                                <span class="flex-shrink-0">
+                                    <img src="@AppPathHelper.ResolveUrl(Url, Model.KurumLogoUrl)" alt="" class="kurs-detay-kurum-logo rounded border bg-white" />
+                                </span>
+                            }
+                            <div class="min-w-0">
+                                <span class="fw-semibold d-block text-truncate">@Model.KurumAd</span>
+                                @if (Model.KurumYorumTablosuHazir)
+                                {
+                                    <div class="small mt-1">
+                                        <span class="fw-semibold">★ @(kurumPuanText ?? "Henüz puan yok")</span>
+                                        @if (Model.KurumDegerlendirmeSayisi > 0)
+                                        {
+                                            <span class="text-muted"> · @Model.KurumDegerlendirmeSayisi degerlendirme</span>
+                                        }
+                                    </div>
+                                }
+                                <p class="small text-muted mb-0 mt-1">Bu kurumun diğer kurslarını aşağıda ve kurum sayfasında görebilirsiniz.</p>
+                                <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)#kurum-degerlendirme" class="stretched-link" aria-label="@Model.KurumAd kurum sayfası"></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="kurs-detay-section kurs-detay-kart-satiri mt-4 pt-2 pb-2" aria-labelledby="benzer-kurslar-baslik">
+        <h2 id="benzer-kurslar-baslik" class="h5 mb-2 kurs-detay-section-title">Benzer kurslar</h2>
+        <p class="text-muted small mb-3">Aynı veya ilişkili kategorideki eğitimler; az sonuçta popüler kurslarla tamamlanır.</p>
+        @if (Model.BenzerKurslar.Count > 0)
+        {
+            <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row align-items-stretch">
+                @foreach (var k in Model.BenzerKurslar)
+                {
+                    <div class="col d-flex">
+                        @Html.Partial("_KursKartHome", k, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(k.Id) } })
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0 py-3">Şu an gösterilecek benzer kurs bulunmuyor. <a href="@Url.Action("Index", "Home")">Tüm kurslara göz atın</a>.</p>
+        }
+    </section>
+
+    <section class="kurs-detay-section kurs-detay-kart-satiri mt-4 pt-2 pb-4" aria-labelledby="kurum-diger-baslik">
+        <h2 id="kurum-diger-baslik" class="h5 mb-2 kurs-detay-section-title">Kurumun diğer kursları</h2>
+        <p class="text-muted small mb-3">@Model.KurumAd tarafından sunulan diğer eğitimler.</p>
+        @if (Model.KurumunDigerKurslari.Count > 0)
+        {
+            <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row align-items-stretch">
+                @foreach (var k in Model.KurumunDigerKurslari)
+                {
+                    <div class="col d-flex">
+                        @Html.Partial("_KursKartHome", k, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(k.Id) } })
+                    </div>
+                }
+            </div>
+            <div class="mt-3">
+                <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)" class="btn btn-sm kurs-detay-btn-outline">Tüm kurum kursları →</a>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0 py-3">Bu kurumun şu an başka yayındaki kursu yok. <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.KurumSlug, Model.KurumId)">Kurum sayfasına git</a>.</p>
+        }
+    </section>
+    </div>
+</div>
+
+<script>
+(function () {
+    var main = document.getElementById('kursDetayMainImg');
+    if (!main) return;
+    document.querySelectorAll('.kurs-detay-thumb').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var src = this.getAttribute('data-src');
+            if (src) main.src = src;
+            document.querySelectorAll('.kurs-detay-thumb').forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+        });
+    });
+})();
+</script>

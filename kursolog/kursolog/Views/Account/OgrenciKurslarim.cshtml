@@ -1,0 +1,113 @@
+@model List<kursolog.Controllers.OgrenciKursViewModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurslarim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Kurslarim";
+    ViewBag.StudentPageDescription = "Kayıtlı oldugunuz kurslari, puanlarini ve kurumla iletişim aksiyonlarini tek bir duzende yönetin.";
+    var kurslar = Model ?? new List<kursolog.Controllers.OgrenciKursViewModel>();
+    decimal toplamPuan = 0;
+    var puanliKursSayisi = 0;
+    foreach (var item in kurslar)
+    {
+        if (item.OrtalamaPuan.HasValue)
+        {
+            toplamPuan += item.OrtalamaPuan.Value;
+            puanliKursSayisi++;
+        }
+    }
+    var ortalamaPuan = puanliKursSayisi > 0 ? toplamPuan / puanliKursSayisi : 0;
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Yeni kurs bul</a>
+    <a href="@Url.Action("Sepetim", "Account")" class="btn btn-primary">Sepete git</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam kurs</span>
+        <p class="ogrenci-kpi-value">@kurslar.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Ortalama puan</span>
+        <p class="ogrenci-kpi-value">@(puanliKursSayisi > 0 ? ortalamaPuan.ToString("0.0") : "-")</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Degerlendirme</span>
+        <p class="ogrenci-kpi-value ogrenci-kpi-value-sm">@kurslar.Sum(x => x.DegerlendirmeSayisi) yorum</p>
+    </div>
+</div>
+
+@if (kurslar.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz satin alinmis bir kursunuz yok</h2>
+        <p class="ogrenci-empty-text">Kesfettiginiz kurslari sepetinize ekleyip ödemeyi tamamladiktan sonra bu alanda tüm egitimlerinizi goreceksiniz.</p>
+        <div class="ogrenci-inline-actions justify-content-center">
+            <a href="@Url.Action("Index", "Home")" class="btn btn-primary">Kurslari kesfet</a>
+            <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-secondary">Sepetime git</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var item in kurslar)
+        {
+            <article class="ogrenci-course-card">
+                @if (!string.IsNullOrWhiteSpace(item.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, item.KapakGorsel)" class="ogrenci-course-image" alt="@item.KursAd" />
+                }
+                else
+                {
+                    <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                }
+
+                <div class="ogrenci-course-card-body">
+                    <div class="ogrenci-course-meta">
+                        <span>Satin alma: @item.SatinAlmaTarihi.ToString("dd.MM.yyyy")</span>
+                        <span>
+                            @if (item.OrtalamaPuan.HasValue)
+                            {
+                                @:★ @item.OrtalamaPuan.Value.ToString("0.0") (@item.DegerlendirmeSayisi)
+                            }
+                            else
+                            {
+                                @:Henüz puan yok
+                            }
+                        </span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@item.KursAd</h2>
+                    @if (item.ArsivlendiMi)
+                    {
+                        <div class="mb-2">
+                            <span class="badge bg-warning text-dark">Yayından kalkmis kurs</span>
+                        </div>
+                    }
+                    <p class="ogrenci-card-text">@item.KisaAciklama</p>
+
+                    @if (!string.IsNullOrWhiteSpace(item.KurumAd))
+                    {
+                        <p class="ogrenci-card-text mb-2">
+                            <span class="ogrenci-meta-label">Kurum</span><br />
+                            <a href="@KurumSlugHelper.GetPublicUrl(Url, item.KurumSlug, item.KurumId)">@item.KurumAd</a>
+                        </p>
+                    }
+
+                    <div class="ogrenci-course-actions">
+                        <a href="@KursSlugHelper.GetPublicUrl(Url, item.KursSlug, item.KursId)" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        <a href="@Url.Action("OgrenciKurumMesajlar", "Account", new { kurumId = item.KurumId, kursId = item.KursId })" class="btn btn-sm btn-outline-primary">Kurumla yazis</a>
+                        <form action="@Url.Action("KursFavoriDegistir", "Account")" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kursId" value="@item.KursId" />
+                            <input type="hidden" name="dönüşUrl" value="@Request.RawUrl" />
+                            <button type="submit" class="btn btn-sm btn-favori-toggle @(item.FavorilendiMi ? "active" : "")">@(item.FavorilendiMi ? "Favoride" : "Favorile")</button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

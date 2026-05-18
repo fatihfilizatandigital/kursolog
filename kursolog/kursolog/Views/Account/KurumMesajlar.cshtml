@@ -1,0 +1,64 @@
+@model List<kursolog.Controllers.KurumMesajOzetSatiriModel>
+@{
+    ViewBag.Title = "Gelen kutusu";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Mesajlar";
+    ViewBag.KurumPageDescription = "Ogrencilerle kurum bazli iletisim akislarini tek merkezden yonetin.";
+    ViewBag.KurumPageKicker = "İletişim modülü";
+    var mesajlar = Model ?? new List<kursolog.Controllers.KurumMesajOzetSatiriModel>();
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-primary">Ilan yonetimi</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam konusma</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Okunmamis</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Sum(x => x.Okunmamis)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Kaynak ilanli</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Count(x => x.SonKaynakKursId.HasValue)</p>
+    </div>
+</div>
+
+@if (mesajlar.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz açık bir mesajlasma akisi yok</h2>
+        <p class="ogrenci-empty-text">Kayitli ogrenciler kurum sayfanizdan veya ilanlarinizdan mesaj gonderdiginde burada gorursunuz.</p>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var x in mesajlar)
+        {
+            <article class="ogrenci-course-card">
+                <div class="ogrenci-course-card-body">
+                    <div class="ogrenci-course-meta">
+                        <span>@(x.SonKaynakKursId.HasValue && !string.IsNullOrWhiteSpace(x.SonKaynakKursAd) ? x.SonKaynakKursAd : "Genel")</span>
+                        <span>@(x.SonMesajTarihi.HasValue ? x.SonMesajTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "Son mesaj yok")</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@x.OgrenciAdSoyad</h2>
+                    <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(x.SonMesajOzeti) ? "Bu konusmada henuz mesaj ozeti bulunmuyor." : x.SonMesajOzeti)</p>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Okunmamis</span>
+                            <strong>@x.Okunmamis</strong>
+                        </div>
+                    </div>
+                    <div class="ogrenci-course-actions mt-3">
+                        <a href="@Url.Action("KurumOgrenciSohbet", "Account", new { ogrenciId = x.OgrenciId })" class="btn btn-sm btn-primary">Konuşmayı aç</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

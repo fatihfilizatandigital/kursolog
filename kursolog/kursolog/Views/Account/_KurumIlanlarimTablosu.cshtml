@@ -1,0 +1,149 @@
+@model List<kursolog.Controllers.KurumIlanModel>
+@functions
+{
+    private static string OzetEtiket(kursolog.Controllers.KurumIlanModel il)
+    {
+        if (il.SilindiMi) return "Kaldırildi";
+        if (!il.YayinEkUcretOdendiMi && il.YayinEkUcretToplamTry.HasValue && il.YayinEkUcretToplamTry.Value > 0m)
+            return "Ödeme bekliyor";
+        if (il.TaslakMi) return "Taslak";
+        if (il.OnayDurumu == 0) return "Onay bekliyor";
+        if (il.OnayDurumu == 2) return "Reddedildi";
+        var simdi = DateTime.UtcNow;
+        if (il.IlanBitisTarihi.HasValue && il.IlanBitisTarihi.Value < simdi) return "Sure doldu";
+        if (!il.Aktif) return "Pasif";
+        return "Yayında";
+    }
+
+    private static string OzetRenkSinifi(kursolog.Controllers.KurumIlanModel il)
+    {
+        if (il.SilindiMi) return "bg-secondary";
+        if (!il.YayinEkUcretOdendiMi && il.YayinEkUcretToplamTry.HasValue && il.YayinEkUcretToplamTry.Value > 0m) return "bg-info text-dark";
+        if (il.TaslakMi) return "bg-warning text-dark";
+        if (il.OnayDurumu == 0) return "bg-warning text-dark";
+        if (il.OnayDurumu == 2) return "bg-danger";
+        if (il.Aktif) return "bg-success";
+        return "bg-secondary";
+    }
+
+    private static string SatisEtiket(byte tip)
+    {
+        return tip == 1 ? "Açık artırma" : "Normal";
+    }
+
+    private static bool OdemeTamam(kursolog.Controllers.KurumIlanModel il)
+    {
+        return il.YayinEkUcretOdendiMi || !il.YayinEkUcretToplamTry.HasValue || il.YayinEkUcretToplamTry.Value <= 0m;
+    }
+
+    private static bool SureDolmadi(kursolog.Controllers.KurumIlanModel il)
+    {
+        return !il.IlanBitisTarihi.HasValue || il.IlanBitisTarihi.Value >= DateTime.UtcNow;
+    }
+
+    /// <summary>Onaylı, yayında ve pasife alınabilir ilan.</summary>
+    private static bool IlanPasifeAlinabilir(kursolog.Controllers.KurumIlanModel il)
+    {
+        if (il.SilindiMi || il.TaslakMi || il.OnayDurumu != 1 || !il.Aktif) return false;
+        if (!OdemeTamam(il) || !SureDolmadi(il)) return false;
+        return true;
+    }
+
+    /// <summary>Onaylı, ödeme tamam, süresi dolmamış; yalnızca görünürlüğü kapatılmış (pasif) ilan.</summary>
+    private static bool IlanPasiftenAktifEdilebilir(kursolog.Controllers.KurumIlanModel il)
+    {
+        if (il.SilindiMi || il.TaslakMi || il.OnayDurumu != 1 || il.Aktif) return false;
+        if (!OdemeTamam(il) || !SureDolmadi(il)) return false;
+        return true;
+    }
+}
+@{
+    var bosMesaj = ViewBag.IlanListeBosMesaji as string ?? "İlan bulunmuyor.";
+    var listeSekmesi = ViewBag.KurumIlanSekmesi as string ?? "tum";
+}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Baslik</th>
+                    <th>Ürün</th>
+                    <th>Kategori</th>
+                    <th>Fiyat</th>
+                    <th>Kontenjan</th>
+                    <th>Satış</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model == null || Model.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">@bosMesaj</td></tr>
+            }
+            else
+            {
+                foreach (var ilan in Model)
+                {
+                    var ozet = OzetEtiket(ilan);
+                    <tr class="@(ilan.SilindiMi ? "opacity-50 table-secondary" : "")">
+                        <td>
+                            <div class="fw-semibold">@ilan.Baslik</div>
+                            <div class="small text-muted">@ilan.Slug</div>
+                        </td>
+                        <td>@ilan.UrunAd</td>
+                        <td>@ilan.KategoriAd</td>
+                        <td>₺@ilan.Fiyat.ToString("0.##")</td>
+                        <td>@(ilan.Kontenjan.HasValue ? ilan.Kontenjan.ToString() : "-")</td>
+                        <td><span class="badge bg-light text-dark border">@SatisEtiket(ilan.SatisTipi)</span></td>
+                        <td>
+                            <span class="badge @OzetRenkSinifi(ilan)">@ozet</span>
+                            @if (ilan.OnayDurumu == 2 && !string.IsNullOrWhiteSpace(ilan.OnayNotu))
+                            {
+                                <div class="small text-danger mt-1" title="@ilan.OnayNotu">@(ilan.OnayNotu.Length > 60 ? ilan.OnayNotu.Substring(0, 60) + "..." : ilan.OnayNotu)</div>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (!ilan.SilindiMi)
+                            {
+                                if (!ilan.YayinEkUcretOdendiMi && ilan.YayinEkUcretToplamTry.HasValue && ilan.YayinEkUcretToplamTry.Value > 0m)
+                                {
+                                    <a class="btn btn-primary btn-sm" href="@Url.Action("KurumIlanYayinOdeme","Account", new { id = ilan.Id })">Ödeme</a>
+                                }
+                                <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("KurumIlanDuzenle","Account", new { id = ilan.Id })">Düzenle</a>
+                                <a class="btn btn-outline-primary btn-sm" href="@Url.Action("KurumIlanEkle","Account", new { klonKaynakId = ilan.Id })" title="Kopya oluştur">Klonla</a>
+                                if (IlanPasiftenAktifEdilebilir(ilan))
+                                {
+                                    using (Html.BeginForm("KurumIlanAktifEt", "Account", FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@ilan.Id" />
+                                        <input type="hidden" name="liste" value="@listeSekmesi" />
+                                        <button type="submit" class="btn btn-success btn-sm">Aktif et</button>
+                                    }
+                                }
+                                else if (IlanPasifeAlinabilir(ilan))
+                                {
+                                    using (Html.BeginForm("KurumIlanPasifeAl", "Account", FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@ilan.Id" />
+                                        <input type="hidden" name="liste" value="@listeSekmesi" />
+                                        <button type="submit" class="btn btn-outline-warning btn-sm">Pasif</button>
+                                    }
+                                }
+                                using (Html.BeginForm("KurumIlanKaldir", "Account", FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Ilan kaldirilsin mi?');" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@ilan.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Kaldır</button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

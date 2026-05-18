@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Kursolog</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    <!-- Üst çubuk: Beyaz arka plan, logo solda, Sepet + Giriş sağda -->
+    <header class="header-top sticky-top">
+        <nav class="navbar navbar-light header-navbar">
+            <div class="container header-nav-shell">
+                <div class="header-nav-start d-flex align-items-center min-w-0">
+                    <a href="@Url.Action("Index", "Home")" class="navbar-brand header-nav-brand d-flex align-items-center flex-shrink-0">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" class="header-logo" />
+                    </a>
+                    <div class="header-nav-konum min-w-0">
+                        @Html.Partial("_HeaderKonum")
+                    </div>
+                </div>
+                @Html.Partial("_HeaderUserMenu")
+            </div>
+        </nav>
+    </header>
+
+    @Html.Partial("_HeaderKonumModal")
+    @Html.Partial("_GeriBildirimForm")
+
+    <main class="body-content">
+        @RenderBody()
+    </main>
+
+    <!-- Footer: 3 sütun -->
+    <footer class="footer-kursolog">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0 footer-brand">
+                    <a href="@Url.Action("Index", "Home")">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" />
+                    </a>
+                    <p class="small mb-0">Online kurs keşif ve eğitim platformu.</p>
+                </div>
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h6>Kurumsal</h6>
+                    <ul>
+                        <li>@Html.ActionLink("Hakkımızda", "About", "Home")</li>
+                        <li>@Html.ActionLink("İletişim", "Contact", "Home")</li>
+                        <li>@Html.ActionLink("Kurum Başvurusu", "Login", "Account", new { tab = "kurum" }, null)</li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Destek</h6>
+                    <ul>
+                        <li><a href="#">SSS</a></li>
+                        <li><a href="#">Gizlilik</a></li>
+                        <li><a href="#">Kullanım Koşulları</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                &copy; @DateTime.Now.Year Kursolog. Tüm hakları saklıdır.
+            </div>
+        </div>
+    </footer>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    <script>
+        window.kursologIlIlceUrl = '@Url.Content("~/Content/data/tr-il-ilce.json")';
+        window.kursologHomeIndexUrl = '@Url.Action("Index", "Home")';
+    </script>
+    <script src="@Url.Content("~/Scripts/header-konum.js")"></script>
+    <script src="@Url.Content("~/Scripts/header-user-dropdown.js")"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

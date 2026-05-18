@@ -1,0 +1,13 @@
+@* Tek blok: navbar içi özet + modal (Bootstrap 5) *@
+<div class="header-konum-wrap min-w-0" id="headerKonumWrap">
+    <div class="d-flex align-items-center gap-1 gap-sm-2 justify-content-start flex-nowrap min-w-0">
+        <span class="header-konum-pin text-muted flex-shrink-0" aria-hidden="true" title="Arama bölgesi">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <div class="min-w-0 flex-grow-1 header-konum-ozet-col">
+            <div class="small text-muted text-uppercase d-none d-sm-block" style="font-size: 0.65rem; letter-spacing: 0.04em;">Arama bölgesi</div>
+            <div class="text-dark fw-semibold text-truncate small" id="headerKonumOzeti" title="">Konum yükleniyor…</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" data-bs-toggle="modal" data-bs-target="#headerKonumModal" id="headerKonumDuzenleBtn">Değiştir</button>
+    </div>
+</div>

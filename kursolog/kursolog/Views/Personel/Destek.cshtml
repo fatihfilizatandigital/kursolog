@@ -1,0 +1,212 @@
+@model kursolog.Controllers.DestekViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Destek";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Açık talep</div>
+            <div class="summary-card-value">@Model.AcikTalep</div>
+            <div class="summary-card-note">İlk temas bekleyen kayıtlar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">İşlemde</div>
+            <div class="summary-card-value">@Model.IslemdeTalep</div>
+            <div class="summary-card-note">Sorumlu atanmış aktif işler.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Kapalı</div>
+            <div class="summary-card-value">@Model.KapaliTalep</div>
+            <div class="summary-card-note">Sonuçlandırılmış destek kayıtları.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Destek", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" name="q" value="@Model.AramaMetni" placeholder="Başlık veya açan kullanıcı" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Gonderen rol</label>
+                    <select class="form-select" name="rol">
+                        <option value="">Tumu</option>
+                        <option value="0" @(Model.Rol.HasValue && Model.Rol.Value == 0 ? "selected" : "")>Öğrenci</option>
+                        <option value="1" @(Model.Rol.HasValue && Model.Rol.Value == 1 ? "selected" : "")>Kurum</option>
+                        <option value="2" @(Model.Rol.HasValue && Model.Rol.Value == 2 ? "selected" : "")>Personel</option>
+                        <option value="3" @(Model.Rol.HasValue && Model.Rol.Value == 3 ? "selected" : "")>Admin</option>
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small">Kategori</label>
+                    <input class="form-control" name="kategori" value="@Model.Kategori" placeholder="ödeme_sorunu vb." />
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="durum">
+                        <option value="">Tümü</option>
+                        <option value="0" @(Model.Durum.HasValue && Model.Durum.Value == 0 ? "selected" : "")>Açık</option>
+                        <option value="1" @(Model.Durum.HasValue && Model.Durum.Value == 1 ? "selected" : "")>İşlemde</option>
+                        <option value="2" @(Model.Durum.HasValue && Model.Durum.Value == 2 ? "selected" : "")>Kapalı</option>
+                    </select>
+                </div>
+                <div class="col-lg-4">
+                    <label class="form-label small">Sıralama</label>
+                    <select class="form-select" name="siralama">
+                        <option value="durum" @(Model.Siralama == "durum" ? "selected" : "")>Önce durum (açık → işlemde → kapalı)</option>
+                        <option value="tarih_desc" @(Model.Siralama == "tarih_desc" ? "selected" : "")>Oluşturma (yeni önce)</option>
+                        <option value="tarih_asc" @(Model.Siralama == "tarih_asc" ? "selected" : "")>Oluşturma (eski önce)</option>
+                    </select>
+                </div>
+                <div class="col-lg-8 d-flex gap-2 justify-content-end align-items-end">
+                    @if (Model.SeciliTalep != null)
+                    {
+                        <input type="hidden" name="id" value="@Model.SeciliTalep.Id" />
+                    }
+                    <button class="btn btn-primary" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Destek", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card modüle-card mb-4" id="yeni-destek-form">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Yeni Talep</h2>
+                    <p class="small text-muted mb-0">İç operasyon veya personel adina hızlı destek kaydi acin.</p>
+                </div>
+                <div class="card-body">
+                    @using (Html.BeginForm("DestekEkle", "Personel", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label small">Başlık</label>
+                            <input class="form-control" name="baslik" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Açıklama</label>
+                            <textarea class="form-control" name="icerik" rows="4" required></textarea>
+                        </div>
+                        <button class="btn btn-primary w-100" type="submit">Talep Aç</button>
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Talep Listesi</h2>
+                    <p class="small text-muted mb-0">Detay akışı için bir kayıt seçin.</p>
+                </div>
+                <div class="card-body list-focus">
+                    @if (Model.Talepler.Count == 0)
+                    {
+                        <div class="empty-state">Filtreye uygun destek kaydı yok.</div>
+                    }
+                    else
+                    {
+                        foreach (var d in Model.Talepler)
+                        {
+                            var talepUrl = Url.Action("Destek", "Personel", new { id = d.Id, durum = Model.Durum, rol = Model.Rol, kategori = Model.Kategori, q = Model.AramaMetni, siralama = Model.Siralama });
+                            <div class="border rounded-4 p-3 mb-2 @(Model.SeciliTalep != null && Model.SeciliTalep.Id == d.Id ? "bg-light" : "")" style="cursor:pointer" data-talep-url="@talepUrl" onclick="if(!event.target.closest('a')){ window.location=this.getAttribute('data-talep-url'); }">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <strong class="text-dark">@d.Baslik</strong>
+                                        <span class="soft-badge @(d.Durum == 0 ? "soft-badge-yellow" : d.Durum == 1 ? "soft-badge-purple" : "soft-badge-green")">@(d.Durum == 0 ? "Açık" : d.Durum == 1 ? "İşlemde" : "Kapalı")</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">@Html.Partial("_DestekAcanEmailLink", d)</div>
+                                    <div class="small text-muted">@((string.IsNullOrWhiteSpace(d.TalepKategori) ? "-" : d.TalepKategori)) · Rol: @d.GonderenRol</div>
+                                    <div class="small text-muted">@d.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                </div>
+                        }
+                    }
+                    @Html.Partial("_PersonelSayfalama", Model.Sayfalama)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Talep Detayı</h2>
+                    <p class="small text-muted mb-0">Mesajlasma, atama ve durum geçişlerini tek akışta yönetin.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.SeciliTalep == null)
+                    {
+                        <div class="empty-state">Detayını görmek için soldan bir talep seçin.</div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                <h3 class="h5 mb-0">@Model.SeciliTalep.Baslik</h3>
+                                <span class="soft-badge @(Model.SeciliTalep.Durum == 0 ? "soft-badge-yellow" : Model.SeciliTalep.Durum == 1 ? "soft-badge-purple" : "soft-badge-green")">@(Model.SeciliTalep.Durum == 0 ? "Açık" : Model.SeciliTalep.Durum == 1 ? "İşlemde" : "Kapalı")</span>
+                            </div>
+                            <div class="small text-muted">Açan: @Html.Partial("_DestekAcanEmailLink", Model.SeciliTalep) · Atanan: @(string.IsNullOrWhiteSpace(Model.SeciliTalep.AtananEmail) ? "-" : Model.SeciliTalep.AtananEmail)</div>
+                            <div class="small text-muted">Kategori: @(string.IsNullOrWhiteSpace(Model.SeciliTalep.TalepKategori) ? "-" : Model.SeciliTalep.TalepKategori) · Hazir baslik: @(string.IsNullOrWhiteSpace(Model.SeciliTalep.HazirBaslik) ? "-" : Model.SeciliTalep.HazirBaslik)</div>
+                            <div class="small text-muted">Oluşturma: @Model.SeciliTalep.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                        </div>
+
+                        @Html.Partial("_DestekTalepSohbet", new DestekTalepSohbetPartialModel
+                        {
+                            TalepId = Model.SeciliTalep.Id,
+                            Durum = Model.SeciliTalep.Durum,
+                            MesajTablosuHazir = Model.MesajTablosuHazir,
+                            MesajGonderebilir = Model.MesajGonderebilir,
+                            OturumKullaniciId = Model.OturumKullaniciId,
+                            MesajGonderAction = "DestekMesajGonder",
+                            MesajGonderController = "Personel",
+                            Mesajlar = Model.Mesajlar,
+                            RouteValues = new { id = Model.SeciliTalep.Id, durum = Model.Durum, rol = Model.Rol, kategori = Model.Kategori, q = Model.AramaMetni, siralama = Model.Siralama }
+                        })
+
+                        using (Html.BeginForm("DestekGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.SeciliTalep.Id" />
+                            <input type="hidden" name="filtreDurum" value="@Model.Durum" />
+                            <input type="hidden" name="filtreRol" value="@Model.Rol" />
+                            <input type="hidden" name="kategori" value="@Model.Kategori" />
+                            <input type="hidden" name="q" value="@Model.AramaMetni" />
+                            <input type="hidden" name="siralama" value="@Model.Siralama" />
+                            <div class="row g-3 mt-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small">Durum</label>
+                                    <select class="form-select" name="durum">
+                                        <option value="0" @(Model.SeciliTalep.Durum == 0 ? "selected" : "")>Açık</option>
+                                        <option value="1" @(Model.SeciliTalep.Durum == 1 ? "selected" : "")>İşlemde</option>
+                                        <option value="2" @(Model.SeciliTalep.Durum == 2 ? "selected" : "")>Kapalı</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small">Atanan personel</label>
+                                    <select class="form-select" name="atananKullaniciId">
+                                        <option value="">Seçilmedi</option>
+                                        @foreach (var p in Model.Personeller)
+                                        {
+                                            <option value="@p.Id" @(Model.SeciliTalep.AtananKullaniciId == p.Id ? "selected" : "")>@p.AdSoyad (@(p.Rol >= 3 ? "Admin" : "Personel"))</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="btn btn-outline-primary mt-3" type="submit">Durum ve atamayı kaydet</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

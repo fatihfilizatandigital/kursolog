@@ -1,0 +1,183 @@
+@using kursolog.Helpers
+@using kursolog.Models
+@{
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+    var headerMenu = HeaderMenuDataHelper.Build(Session);
+    var ad = headerMenu.Ad ?? "";
+    var soyad = headerMenu.Soyad ?? "";
+    var profilFotoUrl = headerMenu.ProfilFotoUrl;
+    var basHarfler = string.IsNullOrWhiteSpace(headerMenu.BasHarfler) ? "O" : headerMenu.BasHarfler;
+    var tamAd = headerMenu.TamAd;
+    if (string.IsNullOrWhiteSpace(tamAd))
+    {
+        tamAd = "Ogrenci Hesabi";
+    }
+
+    var pageTitle = ViewBag.StudentPageTitle as string ?? ViewBag.Title as string ?? "Ogrenci Alani";
+    var pageDescription = ViewBag.StudentPageDescription as string ?? "Kurslarinizi, profilinizi ve odeme surecini tek yerden yonetin.";
+
+    var panelAktif = action == "OgrenciPanel";
+    var profilAktif = action == "OgrenciProfil" || action == "OgrenciSifreDegistir";
+    var kurslarAktif = action == "OgrenciKurslarim";
+    var favorilerAktif = action == "OgrenciFavorilerim";
+    var sorularAktif = action == "OgrenciKursSorularim" || action == "OgrenciDersSorularim";
+    var mesajAktif = action == "OgrenciKursMesajlar" || action == "OgrenciMesajlarim";
+    var destekAktif = action == "OgrenciDestek";
+    var sepetAktif = action == "Sepetim";
+    var odemeAktif = action == "Odeme" || action == "OdemeBasarili";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Kursolog</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    @RenderSection("styles", required: false)
+</head>
+<body class="ogrenci-layout-body">
+    <header class="header-top sticky-top">
+        <nav class="navbar navbar-light header-navbar">
+            <div class="container header-nav-shell">
+                <div class="header-nav-start d-flex align-items-center min-w-0">
+                    <a href="@Url.Action("Index", "Home")" class="navbar-brand header-nav-brand d-flex align-items-center flex-shrink-0">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" class="header-logo" />
+                    </a>
+                    <div class="header-nav-konum min-w-0">
+                        @Html.Partial("_HeaderKonum")
+                    </div>
+                </div>
+                @Html.Partial("_HeaderUserMenu")
+            </div>
+        </nav>
+    </header>
+
+    @Html.Partial("_HeaderKonumModal")
+    @Html.Partial("_GeriBildirimForm")
+
+    <main class="body-content ogrenci-layout-main">
+        <div class="container ogrenci-shell py-4 py-lg-5">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3 d-lg-none">
+                <button class="btn btn-outline-secondary ogrenci-sidebar-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#ogrenciSidebar" aria-expanded="false" aria-controls="ogrenciSidebar">
+                    Menuler
+                </button>
+                <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-outline-secondary">Kurslari kesfet</a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4 col-xl-3">
+                    <aside class="collapse d-lg-block ogrenci-sidebar" id="ogrenciSidebar">
+                        <div class="ogrenci-sidebar-card ogrenci-sidebar-profile">
+                            @if (!string.IsNullOrWhiteSpace(profilFotoUrl))
+                            {
+                                <img src="@AppPathHelper.ResolveUrl(Url, profilFotoUrl)" alt="@tamAd" class="ogrenci-avatar-image" />
+                            }
+                            else
+                            {
+                                <div class="ogrenci-avatar">@basHarfler</div>
+                            }
+                            <div>
+                                <div class="ogrenci-sidebar-label">Ogrenci alani</div>
+                                <h2 class="ogrenci-sidebar-name">@tamAd</h2>
+                                <p class="ogrenci-sidebar-text mb-0">Kurslarinizi takip edin, profilinizi guncelleyin ve odeme surecinizi tek panelden yonetin.</p>
+                            </div>
+                        </div>
+
+                        <nav class="ogrenci-sidebar-card ogrenci-sidebar-nav" aria-label="Ogrenci panel menusu">
+                            <a class="ogrenci-nav-link @(panelAktif ? "active" : "")" href="@Url.Action("OgrenciPanel", "Account")">Panel</a>
+                            <a class="ogrenci-nav-link @(profilAktif ? "active" : "")" href="@Url.Action("OgrenciProfil", "Account")">Profilim</a>
+                            <a class="ogrenci-nav-link @(kurslarAktif ? "active" : "")" href="@Url.Action("OgrenciKurslarim", "Account")">Kurslarim</a>
+                            <a class="ogrenci-nav-link @(favorilerAktif ? "active" : "")" href="@Url.Action("OgrenciFavorilerim", "Account")">Favorilerim</a>
+                            <a class="ogrenci-nav-link @(sorularAktif ? "active" : "")" href="@Url.Action("OgrenciKursSorularim", "Account")">Kurs sorularim</a>
+                            <a class="ogrenci-nav-link @(mesajAktif ? "active" : "")" href="@Url.Action("OgrenciMesajlarim", "Account")">Mesajlar</a>
+                            <a class="ogrenci-nav-link @(destekAktif ? "active" : "")" href="@Url.Action("OgrenciDestek", "Account")">Destek</a>
+                            <a class="ogrenci-nav-link @(sepetAktif ? "active" : "")" href="@Url.Action("Sepetim", "Account")">Sepetim</a>
+                            <a class="ogrenci-nav-link @(odemeAktif ? "active" : "")" href="@Url.Action("Odeme", "Account")">Odeme</a>
+                            <a class="ogrenci-nav-link ogrenci-nav-link-muted" href="@Url.Action("Logout", "Account")">Cikis yap</a>
+                        </nav>
+
+                        <div class="ogrenci-sidebar-card ogrenci-sidebar-note">
+                            <div class="ogrenci-sidebar-label">Hizli not</div>
+                            <p class="ogrenci-sidebar-text mb-0">Mesajlasma ekranina kurs kartlari uzerindeki "Kurumla yazis" aksiyonundan dogrudan ulasabilirsiniz.</p>
+                        </div>
+                    </aside>
+                </div>
+
+                <div class="col-lg-8 col-xl-9">
+                    <section class="ogrenci-page-hero">
+                        <div class="ogrenci-page-hero-main">
+                            <span class="ogrenci-page-kicker">Kursolog ogrenci paneli</span>
+                            <h1 class="ogrenci-page-title">@pageTitle</h1>
+                            <p class="ogrenci-page-description mb-0">@pageDescription</p>
+                        </div>
+                        <div class="ogrenci-page-hero-actions">
+                            @RenderSection("studentPanelActions", required: false)
+                            @* KursOgrenciSohbet vb. ortak gorunumler kurum bolumunu de tanimlar; islenmezse HttpException olur. *@
+                            @RenderSection("kurumPanelActions", required: false)
+                        </div>
+                    </section>
+
+                    @if (odemeAktif || sepetAktif)
+                    {
+                        var sepetAsamaAktif = action == "Sepetim";
+                        var odemeAsamaAktif = action == "Odeme";
+                        var tamamlandi = action == "OdemeBasarili";
+                        <div class="ogrenci-checkout-steps">
+                            <div class="ogrenci-checkout-step @(sepetAsamaAktif ? "active" : tamamlandi || odemeAsamaAktif ? "done" : "")">1. Sepet</div>
+                            <div class="ogrenci-checkout-step @(odemeAsamaAktif ? "active" : tamamlandi ? "done" : "")">2. Odeme</div>
+                            <div class="ogrenci-checkout-step @(tamamlandi ? "active" : "")">3. Tamamlandi</div>
+                        </div>
+                    }
+
+                    <div class="ogrenci-page-content">
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer-kursolog">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0 footer-brand">
+                    <a href="@Url.Action("Index", "Home")">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" />
+                    </a>
+                    <p class="small mb-0">Online kurs kesif ve egitim platformu.</p>
+                </div>
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h6>Panel baglantilari</h6>
+                    <ul>
+                        <li><a href="@Url.Action("OgrenciPanel", "Account")">Ogrenci paneli</a></li>
+                        <li><a href="@Url.Action("OgrenciKurslarim", "Account")">Kurslarim</a></li>
+                        <li><a href="@Url.Action("OgrenciProfil", "Account")">Profilim</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Destek</h6>
+                    <ul>
+                        <li><a href="@Url.Action("Contact", "Home")">Iletisim</a></li>
+                        <li><a href="@Url.Action("About", "Home")">Hakkimizda</a></li>
+                        <li><a href="@Url.Action("Logout", "Account")">Cikis yap</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                &copy; @DateTime.Now.Year Kursolog. Tum haklari saklidir.
+            </div>
+        </div>
+    </footer>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    <script>
+        window.kursologIlIlceUrl = '@Url.Content("~/Content/data/tr-il-ilce.json")';
+        window.kursologHomeIndexUrl = '@Url.Action("Index", "Home")';
+    </script>
+    <script src="@Url.Content("~/Scripts/header-konum.js")"></script>
+    <script src="@Url.Content("~/Scripts/header-user-dropdown.js")"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

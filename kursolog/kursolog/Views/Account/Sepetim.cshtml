@@ -1,0 +1,114 @@
+@model kursolog.Controllers.SepetViewModel
+@{
+    ViewBag.Title = "Sepetim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Sepetim";
+    ViewBag.StudentPageDescription = "Eklediginiz kurslari gozden gecirin, toplam tutari kontrol edin ve ödeme surecine hazirlanin.";
+    var kalemler = Model.Kalemler ?? new List<kursolog.Controllers.SepetKalemViewModel>();
+    var toplamAdet = 0;
+    foreach (var kalem in kalemler)
+    {
+        toplamAdet += kalem.Adet;
+    }
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Kurslari kesfet</a>
+    @if (kalemler.Count > 0)
+    {
+        <a href="@Url.Action("Odeme", "Account")" class="btn btn-primary">Ödeme adimina gec</a>
+    }
+}
+
+@if (TempData["SepetMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["SepetMesaj"]</div>
+}
+
+@if (kalemler.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Sepetiniz su an bos</h2>
+        <p class="ogrenci-empty-text">Begendiginiz kurslari sepete ekledikten sonra bu alanda fiyat özetinizi gorup ödeme adimina gecebilirsiniz.</p>
+        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">Kurslari incele</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="ogrenci-checkout-card">
+                <span class="ogrenci-sidebar-label">Sepetteki kurslar</span>
+                <h2 class="ogrenci-card-title">Satin alma oncesi son kontrol</h2>
+                <p class="ogrenci-card-subtitle">İçerikleri, kurum bilgisini ve fiyatlari gozden gecirdikten sonra ödemeye gecebilirsiniz.</p>
+
+                <div class="ogrenci-cart-list">
+                    @foreach (var item in kalemler)
+                    {
+                        <div class="ogrenci-cart-item">
+                            @if (!string.IsNullOrWhiteSpace(item.KapakGorsel))
+                            {
+                                <img src="@AppPathHelper.ResolveUrl(Url, item.KapakGorsel)" alt="@item.KursAd" class="ogrenci-cart-image" />
+                            }
+                            else
+                            {
+                                <div class="ogrenci-cart-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                            }
+
+                            <div>
+                                <h3 class="ogrenci-card-title mb-2">@item.KursAd</h3>
+                                <p class="ogrenci-card-text mb-1"><strong>Kurum:</strong> @item.KurumAd</p>
+                                <p class="ogrenci-card-text mb-0"><strong>Adet:</strong> @item.Adet</p>
+                            </div>
+
+                            <div class="text-xl-end">
+                                <div class="ogrenci-cart-price mb-3">₺@((item.Fiyat * item.Adet).ToString("0.##"))</div>
+                                <form action="@Url.Action("SepettenSil", "Account")" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="kursId" value="@item.KursId" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Kaldır</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="ogrenci-summary-stack">
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Sipariş özeti</span>
+                    <h2 class="ogrenci-card-title">Toplam tutar</h2>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Ürün adedi</span>
+                            <strong>@toplamAdet</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Kurs cesidi</span>
+                            <strong>@kalemler.Count</strong>
+                        </div>
+                    </div>
+                    <div class="ogrenci-summary-total">
+                        <span>Genel toplam</span>
+                        <span>₺@Model.Toplam.ToString("0.##")</span>
+                    </div>
+                    <div class="ogrenci-inline-actions mt-4">
+                        <a href="@Url.Action("Odeme", "Account")" class="btn btn-primary w-100">Ödeme adimina gec</a>
+                    </div>
+                </div>
+
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Bilgilendirme</span>
+                    <h2 class="ogrenci-card-title">Neler olacak?</h2>
+                    <ul class="ogrenci-list mb-0">
+                        <li>Ödeme tamamlandiginda kurslariniz otomatik olarak hesabınizda aktiflesir.</li>
+                        <li>Kurslarim ekranindan kurumla dogrudan yazisabilirsiniz.</li>
+                        <li>Sepetinizde degisiklik yapmak için bu sayfaya geri donebilirsiniz.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}

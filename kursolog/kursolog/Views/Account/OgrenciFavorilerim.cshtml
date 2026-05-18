@@ -1,0 +1,97 @@
+@model List<kursolog.Models.OgrenciFavoriViewModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Favorilerim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Favorilerim";
+    ViewBag.StudentPageDescription = "Ilginizi ceken kurslari kaydedin, daha sonra panelinizden hızlıca geri donup yeniden inceleyin.";
+    var favoriler = Model ?? new List<kursolog.Models.OgrenciFavoriViewModel>();
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Kurslari kesfet</a>
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarima git</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam favori</span>
+        <p class="ogrenci-kpi-value">@favoriler.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Kayıtlı olduklariniz</span>
+        <p class="ogrenci-kpi-value">@favoriler.Count(x => x.KursaKayitli)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Bekleyen inceleme</span>
+        <p class="ogrenci-kpi-value">@favoriler.Count(x => !x.KursaKayitli)</p>
+    </div>
+</div>
+
+@if (favoriler.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz favori kursunuz yok</h2>
+        <p class="ogrenci-empty-text">Kurs kartlari veya kurs detay sayfasındaki favori butonunu kullanarak begenilerinizi buraya kaydedebilirsiniz.</p>
+        <div class="ogrenci-inline-actions justify-content-center">
+            <a href="@Url.Action("Index", "Home")" class="btn btn-primary">Kurslari kesfet</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var item in favoriler)
+        {
+            <article class="ogrenci-course-card">
+                @if (!string.IsNullOrWhiteSpace(item.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, item.KapakGorsel)" class="ogrenci-course-image" alt="@item.KursAd" />
+                }
+                else
+                {
+                    <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                }
+
+                <div class="ogrenci-course-card-body">
+                    <div class="ogrenci-course-meta">
+                        <span>Favori tarihi: @item.FavoriTarihi.ToString("dd.MM.yyyy")</span>
+                        <span>@item.FavoriSayisi favori</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@item.KursAd</h2>
+                    <p class="ogrenci-card-text">@item.KisaAciklama</p>
+                    <p class="ogrenci-card-text mb-2">
+                        <span class="ogrenci-meta-label">Kurum</span><br />
+                        <a href="@KurumSlugHelper.GetPublicUrl(Url, item.KurumSlug, item.KurumId)">@item.KurumAd</a>
+                    </p>
+                    <div class="ogrenci-course-meta mb-3">
+                        <span>₺@item.Fiyat.ToString("0.##")</span>
+                        <span>@(item.OrtalamaPuan.HasValue ? "★ " + item.OrtalamaPuan.Value.ToString("0.0") + " (" + item.DegerlendirmeSayisi + ")" : "Henuz puan yok")</span>
+                    </div>
+
+                    <div class="ogrenci-course-actions">
+                        <a href="@KursSlugHelper.GetPublicUrl(Url, item.KursSlug, item.KursId)" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        @if (item.KursaKayitli)
+                        {
+                            <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-sm btn-outline-success">Zaten kayıtlısiniz</a>
+                        }
+                        else
+                        {
+                            <form action="@Url.Action("SepeteEkle", "Account")" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="kursId" value="@item.KursId" />
+                                <button type="submit" class="btn btn-sm btn-sepete">Sepete ekle</button>
+                            </form>
+                        }
+                        <form action="@Url.Action("KursFavoriDegistir", "Account")" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kursId" value="@item.KursId" />
+                            <input type="hidden" name="dönüşUrl" value="@Request.RawUrl" />
+                            <button type="submit" class="btn btn-sm btn-favori-toggle active">Favoriden cikar</button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

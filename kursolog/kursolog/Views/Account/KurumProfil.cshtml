@@ -1,0 +1,230 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurum profili";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Profil";
+    ViewBag.KurumPageDescription = "Kurum markanizi, iletişim bilgilerinizi ve hesap güvenliginizi tek ekrandan yönetin.";
+    ViewBag.KurumPageKicker = "Marka ve güvenlik";
+    var publicSlugPreview = !string.IsNullOrWhiteSpace(Model.Slug) ? KurumSlugHelper.GetPublicPath(Model.Slug, null) : "/kurum/ornek-kurum";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+}
+
+<div class="row g-4">
+    @if (TempData["KurumProfilMesaj"] != null)
+    {
+        <div class="alert alert-info">@TempData["KurumProfilMesaj"]</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.BekleyenEmail))
+    {
+        <div class="alert alert-warning">
+            <strong>Bekleyen e-posta değişikliği:</strong> @Model.BekleyenEmail
+            <div class="small mt-1">
+                Eski e-posta onayı: @(Model.EmailDegisimEskiOnaylandi ? "Tamam" : "Bekliyor") |
+                Yeni e-posta onayı: @(Model.EmailDegisimYeniOnaylandi ? "Tamam" : "Bekliyor")
+            </div>
+            @if (Model.EmailDegisimTalepTarihi.HasValue)
+            {
+                <div class="small mt-1">
+                    Talep zamanı: @Model.EmailDegisimTalepTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                </div>
+            }
+        </div>
+
+        <div class="col-12">
+            <div class="ogrenci-panel-card">
+                <span class="ogrenci-sidebar-label">E-posta onayı</span>
+                <h2 class="ogrenci-card-title">Iki kodu girerek degisikligi tamamlayin</h2>
+                <p class="ogrenci-card-subtitle">Mevcut ve yeni e-posta adreslerine gonderilen 6 haneli kodlari buradan girip degisikligi aninda tamamlayabilirsiniz.</p>
+
+                @using (Html.BeginForm("KurumEmailDegisikliginiOnayla", "Account", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="eskiEmailKodu">Mevcut e-posta kodu</label>
+                            <input type="text" class="form-control" id="eskiEmailKodu" name="eskiEmailKodu" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 haneli kod" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="yeniEmailKodu">Yeni e-posta kodu</label>
+                            <input type="text" class="form-control" id="yeniEmailKodu" name="yeniEmailKodu" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 haneli kod" required />
+                        </div>
+                    </div>
+                    <div class="ogrenci-inline-actions mt-4">
+                        <button type="submit" class="btn btn-primary">E-posta degisikligini onayla</button>
+                    </div>
+                }
+
+                @using (Html.BeginForm("KurumEmailDegisikliginiIptalEt", "Account", FormMethod.Post, new { @class = "mt-3" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">Bekleyen degisikligi iptal et</button>
+                }
+
+                @using (Html.BeginForm("KurumEmailDegisikligiKodlariniTekrarGonder", "Account", FormMethod.Post, new { @class = "mt-3 mb-0" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-primary js-resend-button" @(Model.EmailKodTekrarBeklemeSn > 0 ? "disabled" : null)>Kodlari tekrar gonder</button>
+                    <div class="small mt-2 text-muted js-resend-counter" data-remaining="@Model.EmailKodTekrarBeklemeSn">
+                        @if (Model.EmailKodTekrarBeklemeSn > 0)
+                        {
+                            <text>Yeni kod için kalan süre: <span>@Model.EmailKodTekrarBeklemeSn</span> sn</text>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!Model.LogoKolonuHazir)
+    {
+        <div class="alert alert-warning small mb-3">
+            Logo yüklemek için veritabanında <code>App_Data/005_Kurum_LogoUrl.sql</code> betiğini çalıştırın.
+        </div>
+    }
+    @if (!Model.SlugKolonuHazir)
+    {
+        <div class="alert alert-warning small mb-3">
+            Paylasilabilir kurum linki için veritabanında <code>App_Data/016_Kurum_Slug.sql</code> betiğini çalıştırin.
+        </div>
+    }
+
+        <div class="col-lg-7">
+            <div class="ogrenci-panel-card">
+                <span class="ogrenci-sidebar-label">Kurum bilgileri</span>
+                <h2 class="ogrenci-card-title">Marka ve iletişim alani</h2>
+                    @using (Html.BeginForm("KurumProfil", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label" for="ad">Kurum adı <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="ad" name="ad" value="@Model.Ad" required maxlength="200" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="vergiNo">Vergi no</label>
+                            <input type="text" class="form-control" id="vergiNo" name="vergiNo" value="@Model.VergiNo" maxlength="20" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="email">E-posta (giriş) <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" value="@Model.Email" required maxlength="256" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="telefon">Telefon</label>
+                            <input type="text" class="form-control" id="telefon" name="telefon" value="@Model.Telefon" maxlength="30" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="adres">Adres</label>
+                            @Html.TextArea("adres", (Model.Adres ?? string.Empty), new { @class = "form-control", rows = 2, maxlength = 500 })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="aciklama">Kurum hakkında</label>
+                            @Html.TextArea("aciklama", (Model.Aciklama ?? string.Empty), new { @class = "form-control", rows = 3 })
+                        </div>
+                        @Html.Partial("_KurumProfilKonumSlug", Model)
+                        @Html.Partial("_KurumProfilLogo", Model)
+                        @Html.Partial("_KurumProfilKapakGorsel", Model)
+                        @Html.Partial("_KurumProfilIletisim", Model)
+                        @Html.Partial("_KurumProfilCalismaSaatleri", Model)
+                        @Html.Partial("_KurumProfilGorunurluk", Model)
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="ogrenci-summary-stack">
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Güvenlik</span>
+                    <h2 class="ogrenci-card-title">Şifre degistir</h2>
+                    @using (Html.BeginForm("KurumSifreDegistir", "Account", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label" for="mevcutŞifre">Mevcut şifre</label>
+                            <input type="password" class="form-control" id="mevcutŞifre" name="mevcutŞifre" required autocomplete="current-password" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="yeniŞifre">Yeni şifre (en az 6 karakter)</label>
+                            <input type="password" class="form-control" id="yeniŞifre" name="yeniŞifre" required minlength="6" autocomplete="new-password" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="yeniŞifreTekrar">Yeni şifre tekrar</label>
+                            <input type="password" class="form-control" id="yeniŞifreTekrar" name="yeniŞifreTekrar" required minlength="6" autocomplete="new-password" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary">Şifreyi güncelle</button>
+                    }
+                </div>
+
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Profil rehberi</span>
+                    <h2 class="ogrenci-card-title">Kurumsal güven oluştürün</h2>
+                    <ul class="ogrenci-list mb-0">
+                        <li>Logo, aciklama ve iletişim alanlarini guncel tutarak öğrencilerin güvenini guclendirin.</li>
+                        <li>Telefon ve e-posta bilgileriniz mesajlasma disindaki iletişim kanallari için de gorunur referans olur.</li>
+                        <li>Kurum aciklamasinda egitim yaklasiminizi ve guclu yonlerinizi net yazin.</li>
+                        <li>Herkese açık kurum sayfanıza galeri ve uzun tanıtım için <a href="@Url.Action("KurumVitrin", "Account")">Kurum sayfam</a> bolumunu kullanin.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+</div>
+
+<script>
+    (function () {
+        var slugInput = document.getElementById('slug');
+        var slugPreview = document.getElementById('slugPreviewValue');
+        if (slugInput && slugPreview) {
+            var normalizeSlug = function (value) {
+                var text = (value || '').toLowerCase()
+                    .replace(/ç/g, 'c')
+                    .replace(/ğ/g, 'g')
+                    .replace(/ı/g, 'i')
+                    .replace(/ö/g, 'o')
+                    .replace(/ş/g, 's')
+                    .replace(/ü/g, 'u')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '')
+                    .replace(/-{2,}/g, '-');
+                return text || 'ornek-kurum';
+            };
+            var syncPreview = function () {
+                slugPreview.textContent = '/kurum/' + normalizeSlug(slugInput.value);
+            };
+            slugInput.addEventListener('input', syncPreview);
+            syncPreview();
+        }
+
+        var counters = document.querySelectorAll('.js-resend-counter');
+        for (var i = 0; i < counters.length; i++) {
+            var counter = counters[i];
+            var remaining = parseInt(counter.getAttribute('data-remaining') || '0', 10);
+            if (!remaining || remaining <= 0) continue;
+            var button = counter.parentElement.querySelector('.js-resend-button');
+            var valueNode = counter.querySelector('span');
+            var tick = function () {
+                remaining--;
+                if (remaining <= 0) {
+                    counter.textContent = 'Yeni kod isteyebilirsiniz.';
+                    if (button) button.removeAttribute('disabled');
+                    return;
+                }
+                if (valueNode) valueNode.textContent = remaining;
+                window.setTimeout(tick, 1000);
+            };
+            window.setTimeout(tick, 1000);
+        }
+    })();
+</script>
+
+@section styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section scripts {
+    @if (Model.KonumKolonuHazir)
+    {
+        @Html.Partial("_KurumOrgunKonumScripts")
+    }
+}

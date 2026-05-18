@@ -1,0 +1,25 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@using kursolog.Helpers
+@{
+    var publicSlugPreview = !string.IsNullOrWhiteSpace(Model.Slug)
+        ? KurumSlugHelper.GetPublicPath(Model.Slug, null)
+        : "/kurum/ornek-kurum";
+}
+@if (Model.KonumKolonuHazir)
+{
+    <hr class="my-4" />
+    @Html.Partial("_KurumOrgunKonum")
+}
+else
+{
+    <div class="alert alert-warning small">Kurum konumu için <code>App_Data/033_Kurum_Konum.sql</code> betiğini çalıştırın.</div>
+}
+@if (Model.SlugKolonuHazir)
+{
+    <div class="mb-3">
+        <label class="form-label" for="slug">Kullanici adi / link adi</label>
+        <input type="text" class="form-control" id="slug" name="slug" value="@Model.Slug" maxlength="80" pattern="[a-z0-9-]+" required />
+        <div class="form-text">Sadece kucuk harf, rakam ve tire kullanin. Ornek: <code>istanbul-dil-akademisi</code></div>
+        <div class="small text-muted mt-2">Önizleme: <code id="slugPreviewValue">@publicSlugPreview</code></div>
+    </div>
+}

@@ -1,0 +1,35 @@
+@model IEnumerable<kursolog.Controllers.PersonelKategoriOption>
+@using System.Collections.Generic
+@using System.Linq
+@{
+    var tumListe = ViewData["TumKategoriler"] as IList<kursolog.Controllers.PersonelKategoriOption>
+        ?? ViewBag.TumKategoriler as IList<kursolog.Controllers.PersonelKategoriOption>
+        ?? Model.ToList();
+    var secili = ViewData["SeciliKategoriIds"] as IList<int>
+        ?? ViewBag.SeciliKategoriIds as IList<int>
+        ?? new List<int>();
+    var depth = ViewData["Depth"] as int? ?? 0;
+}
+
+<ul class="list-unstyled @(depth > 0 ? "ms-3 mt-1 border-start ps-2" : "")">
+    @foreach (var k in Model.OrderBy(x => x.Sira).ThenBy(x => x.Ad))
+    {
+        <li class="mb-1">
+            <label class="d-flex align-items-center gap-2 mb-0">
+                <input type="checkbox" class="form-check-input" name="KategoriIds" value="@k.Id" @(secili.Contains(k.Id) ? "checked" : null) />
+                <span>@k.Ad</span>
+            </label>
+            @{
+                var cocuklar = tumListe.Where(x => x.UstKategoriId == k.Id).ToList();
+            }
+            @if (cocuklar.Count > 0)
+            {
+                var cocukVd = new ViewDataDictionary(ViewData);
+                cocukVd["Depth"] = depth + 1;
+                cocukVd["TumKategoriler"] = tumListe;
+                cocukVd["SeciliKategoriIds"] = secili;
+                @Html.Partial("_PersonelUrunKategoriTree", cocuklar, cocukVd)
+            }
+        </li>
+    }
+</ul>

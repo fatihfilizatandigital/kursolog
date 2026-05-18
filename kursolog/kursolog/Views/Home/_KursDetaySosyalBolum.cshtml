@@ -1,0 +1,31 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (Model.SosyalTablolarHazir)
+{
+    <div class="kurs-detay-social-header mb-3">
+        <h2 class="h5 mb-2">Kurs hakkında soru &amp; cevap</h2>
+        <p class="small text-muted mb-0">Satın almadan önce de kuruma soru iletebilirsiniz. Kurum cevaplayıp yayınlarsa herkes görebilir. Kendi sorularınızı öğrenci panelinizden de takip edebilirsiniz.</p>
+    </div>
+    @Html.Partial("_KursDetayYayindaSorular", Model)
+    @Html.Partial("_KursDetayKendiKursSorular", Model)
+    @Html.Partial("_KursDetaySoruLoginUyari", Model)
+    @Html.Partial("_KursDetaySoruFormu", Model)
+    <hr class="my-3 my-md-4" />
+    @Html.Partial("_KursDetayKursYorumKayitli", Model)
+    @Html.Partial("_KursDetayKursYorumUyari", Model)
+    <hr class="my-3 my-md-4" />
+    @{
+        var kurumYorumVd = new ViewDataDictionary(ViewData)
+        {
+            { "KurumId", Model.KurumId },
+            { "KurumAd", Model.KurumAd },
+            { "KurumSlug", Model.KurumSlug },
+            { "KurumYorumTablosuHazir", Model.KurumYorumTablosuHazir },
+            { "KurumOgrenciYorumlari", Model.KurumOgrenciYorumlari },
+            { "OturumOgrenciMi", Model.OturumOgrenciMi },
+            { "KurumdanSatinAlmis", Model.KurumdanSatinAlmis },
+            { "KurumYorumBirakabilir", Model.KurumYorumBirakabilir },
+            { "DonusKursId", Model.Id }
+        };
+    }
+    @Html.Partial("_KurumDegerlendirmeBolum", Model, kurumYorumVd)
+}

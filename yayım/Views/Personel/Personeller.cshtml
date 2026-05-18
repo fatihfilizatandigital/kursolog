@@ -1,0 +1,228 @@
+@model kursolog.Controllers.PersonelListViewModel
+@{
+    ViewBag.Title = "Personel Yönetimi";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => Array.Exists(yetkiler, x => string.Equals(x, kod, StringComparison.OrdinalIgnoreCase));
+    var showUstYoneticiDropdown = !Model.HiyerarsiKisitli && Model.UstSecenekleriPersonelEkle.Count > 0;
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    @if (Model.HiyerarsiKisitli)
+    {
+        <div class="alert alert-secondary border-0 mb-3" role="alert">
+            <strong>Hiyerarşi kapsamı:</strong> Bu hesap tam yetkili değil; yalnızca size bağlı personelleri görüntüleyip yönetebilirsiniz. Admin hesapları ve sizin ağacınızda olmayan kullanıcılar listede yer almaz. Yeni personel eklediğinizde kayıt otomatik olarak size bağlanır.
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Görünen personel</div>
+            <div class="summary-card-value">@Model.Toplam</div>
+            <div class="summary-card-note">Filtre sonrası listelenen hesaplar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Admin hesabı</div>
+            <div class="summary-card-value">@Model.AdminSayisi</div>
+            <div class="summary-card-note">Tam yetkili hesap sayısı.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Aktif hesap</div>
+            <div class="summary-card-value">@Model.AktifSayisi</div>
+            <div class="summary-card-note">Panele giriş yapabilen kullanıcılar.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Personeller", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" type="text" name="q" value="@Model.AramaMetni" placeholder="Ad, soyad veya e-posta" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Hesap tipi</label>
+                    <select class="form-select" name="hesapTipi">
+                        <option value="all" @(Model.HesapTipi == "all" ? "selected" : "")>Tümü</option>
+                        <option value="admin" @(Model.HesapTipi == "admin" ? "selected" : "")>Admin</option>
+                        <option value="personel" @(Model.HesapTipi == "personel" ? "selected" : "")>Personel</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="aktif">
+                        <option value="">Tümü</option>
+                        <option value="true" @(Model.Aktif.HasValue && Model.Aktif.Value ? "selected" : "")>Aktif</option>
+                        <option value="false" @(Model.Aktif.HasValue && !Model.Aktif.Value ? "selected" : "")>Pasif</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Rol filtresi</label>
+                    <select class="form-select" name="rolId">
+                        <option value="">Tümü</option>
+                        @foreach (var rol in Model.TumRoller)
+                        {
+                            <option value="@rol.Id" @(Model.RolId.HasValue && Model.RolId.Value == rol.Id ? "selected" : "")>@rol.Ad</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button class="btn btn-primary w-100" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Personeller", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card module-card" id="personel-ekle-form">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between gap-3 align-items-start">
+                        <div>
+                            <h2 class="h5 mb-1">Yeni Personel Ekle</h2>
+                            <p class="small text-muted mb-0">Unique e-posta, hesap tipi ayrımı ve şifre tekrar doğrulaması ile kayıt açın.</p>
+                        </div>
+                        @if (hasYetki("roller.goruntule"))
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Roller", "Personel")">Rol Merkezi</a>
+                        }
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("personeller.yaz"))
+                    {
+                        <div class="empty-state">Bu hesap personel listesini görebilir, ancak yeni personel oluşturma yetkisine sahip değil.</div>
+                    }
+                    else
+                    {
+                        <form action="@Url.Action("PersonelEkle", "Personel")" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="mb-2">
+                                <label class="form-label small">Ad</label>
+                                <input class="form-control" name="ad" required />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small">Soyad</label>
+                                <input class="form-control" name="soyad" required />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small">E-posta</label>
+                                <input class="form-control" name="email" type="email" required />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small">Hesap tipi</label>
+                                <select class="form-select" name="hesapRol">
+                                    <option value="2">Personel</option>
+                                    @if (!Model.HiyerarsiKisitli)
+                                    {
+                                        <option value="3">Admin</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (showUstYoneticiDropdown)
+                            {
+                                <div class="mb-2">
+                                    <label class="form-label small">Üst yönetici (hiyerarşi)</label>
+                                    @Html.DropDownList("ustKullaniciId", Model.UstSecenekleriPersonelEkle, new { @class = "form-select" })
+                                </div>
+                            }
+                            <div class="mb-2">
+                                <label class="form-label small">Şifre</label>
+                                <input class="form-control" name="sifre" type="password" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Şifre tekrar</label>
+                                <input class="form-control" name="sifreTekrar" type="password" required />
+                            </div>
+                            <button class="btn btn-primary w-100" type="submit">Hesabı Oluştur</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card module-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Personel Listesi</h2>
+                    <p class="small text-muted mb-0">Rol dağılımı, son giriş ve hesap durumu birlikte görünür.</p>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Personeller.Count == 0)
+                    {
+                        <div class="p-3">
+                            <div class="empty-state">Filtreye uygun personel bulunamadı.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table data-table mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Ad Soyad</th>
+                                        <th>Üst</th>
+                                        <th>Tür</th>
+                                        <th>Roller</th>
+                                        <th>Son Giriş</th>
+                                        <th>Durum</th>
+                                        <th class="text-end">Detay</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var p in Model.Personeller)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@p.AdSoyad</strong>
+                                                <div class="small text-muted">@p.Email</div>
+                                            </td>
+                                            <td class="small text-muted">@(string.IsNullOrWhiteSpace(p.UstAdSoyad) ? "—" : p.UstAdSoyad)</td>
+                                            <td>
+                                                <span class="soft-badge @(p.Rol >= 3 ? "soft-badge-purple" : "soft-badge-gray")">@(p.Rol >= 3 ? "Admin" : "Personel")</span>
+                                            </td>
+                                            <td>
+                                                @if (p.AtanmisRoller.Count == 0)
+                                                {
+                                                    <span class="text-muted small">Rol atanmamış</span>
+                                                }
+                                                else
+                                                {
+                                                    foreach (var rol in p.AtanmisRoller.Take(3))
+                                                    {
+                                                        <span class="soft-badge soft-badge-gray mb-1">@rol.Ad</span>
+                                                    }
+                                                    if (p.AtanmisRoller.Count > 3)
+                                                    {
+                                                        <span class="small text-muted">+@(p.AtanmisRoller.Count - 3) daha</span>
+                                                    }
+                                                }
+                                            </td>
+                                            <td class="small text-muted">@(p.SonGirisTarihi.HasValue ? p.SonGirisTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "Henüz giriş yapmadı")</td>
+                                            <td>
+                                                <span class="soft-badge @(p.Aktif ? "soft-badge-green" : "soft-badge-red")">@(p.Aktif ? "Aktif" : "Pasif")</span>
+                                            </td>
+                                            <td class="text-end">
+                                                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("PersonelDetay", "Personel", new { id = p.Id })">Aç</a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

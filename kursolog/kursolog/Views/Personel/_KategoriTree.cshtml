@@ -1,0 +1,71 @@
+@model List<kursolog.Controllers.PersonelKategoriOption>
+@{
+    var all = Model ?? new List<kursolog.Controllers.PersonelKategoriOption>();
+    var parentId = ViewData["ParentId"] as int?;
+    var level = ViewData["Level"] as int? ?? 0;
+    var nodes = all.Where(x => x.UstKategoriId == parentId).OrderBy(x => x.Sira).ThenBy(x => x.Ad).ToList();
+}
+
+@if (nodes.Any())
+{
+    <ul class="list-unstyled mb-0">
+        @foreach (var k in nodes)
+        {
+            <li class="mb-2">
+                <div class="border rounded-3 p-2" style="margin-left:@(level * 18)px;">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div class="min-w-0">
+                            <strong>@k.Ad</strong>
+                            <span class="small text-muted ms-2">Sira: @k.Sira</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary js-open-add-modal"
+                                    data-parent-id="@k.Id"
+                                    data-parent-name="@k.Ad">
+                                + Alt kategori
+                            </button>
+                            @using (Html.BeginForm("KategoriSil", "Personel", FormMethod.Post, new { @class = "m-0" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@k.Id" />
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger js-delete-kat"
+                                        data-kat-ad="@k.Ad">
+                                    Kaldır
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        @using (Html.BeginForm("KategoriGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@k.Id" />
+                            <div class="row g-2">
+                                <div class="col-md-5"><input class="form-control form-control-sm" name="ad" value="@k.Ad" /></div>
+                                <div class="col-md-4">
+                                    <select name="ustKategoriId" class="form-select form-select-sm">
+                                        <option value="">Yok</option>
+                                        @foreach (var s in all.Where(x => x.Id != k.Id).OrderBy(x => x.Ad))
+                                        {
+                                            <option value="@s.Id" @(s.Id == k.UstKategoriId ? "selected" : null)>@s.Ad</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2"><input class="form-control form-control-sm" name="sira" value="@k.Sira" /></div>
+                                <div class="col-md-1 text-end"><button class="btn btn-outline-secondary btn-sm" type="submit">Kaydet</button></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                @{
+                    var childVd = new ViewDataDictionary(ViewData);
+                    childVd["ParentId"] = (int?)k.Id;
+                    childVd["Level"] = level + 1;
+                }
+                @Html.Partial("_KategoriTree", all, childVd)
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,99 @@
+@model List<kursolog.Helpers.KuponOzet>
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Kuponlar";
+    var tabloHazir = ViewBag.TabloHazir as bool? ?? false;
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = k => System.Array.Exists(yetkiler, x => string.Equals(x, k, StringComparison.OrdinalIgnoreCase));
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["PersonelMesaj"]</div>
+}
+
+<div class="modüle-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h5 mb-0">Kuponlar</h2>
+            <small class="text-muted">@Model.Count kupon</small>
+        </div>
+        @if (hasYetki(YetkiKodlari.KuponlarYaz))
+        {
+            <a href="@Url.Action("KuponEkle", "Personel")" class="btn btn-primary btn-sm">Yeni kupon</a>
+        }
+    </div>
+    <div class="card-body">
+        @if (!tabloHazir)
+        {
+            <div class="empty-state">
+                <p class="mb-2"><strong>Kupon modulu aktif degil.</strong></p>
+                <p class="mb-0">Veritabanina <code>App_Data/041_Kupon.sql</code> dosyasini uygulayin.</p>
+            </div>
+        }
+        else if (Model.Count == 0)
+        {
+            <div class="empty-state">Henuz kupon olusturulmadi.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table data-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Kod</th>
+                            <th>Ad</th>
+                            <th>Indirim</th>
+                            <th>Finansman</th>
+                            <th>Tarih</th>
+                            <th>Kullanim</th>
+                            <th>Kapsam</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in Model)
+                        {
+                            <tr>
+                                <td><code>@k.Kod</code></td>
+                                <td>
+                                    @k.Ad
+                                    @if (k.Gizli) { <span class="soft-badge soft-badge-gray ms-1">Gizli</span> }
+                                    @if (k.KullaniciAktifEdebilir) { <span class="soft-badge soft-badge-purple ms-1">Panel</span> }
+                                </td>
+                                <td>@k.IndirimMetni</td>
+                                <td>@k.FinansmanMetni</td>
+                                <td>
+                                    @if (k.BaslangicUtc.HasValue) { <div>@k.BaslangicUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")</div> } else { <div class="text-muted">-</div> }
+                                    @if (k.BitisUtc.HasValue) { <div>@k.BitisUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")</div> } else { <div class="text-muted">-</div> }
+                                </td>
+                                <td>@k.KullanimSayisi@(k.ToplamKullanimLimit.HasValue ? " / " + k.ToplamKullanimLimit.Value : "")</td>
+                                <td><small class="text-muted">@k.KapsamOzeti</small></td>
+                                <td>
+                                    @if (k.Aktif) { <span class="soft-badge soft-badge-green">Aktif</span> }
+                                    else { <span class="soft-badge soft-badge-red">Pasif</span> }
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("KuponDetay", "Personel", new { id = k.Id })">Detay</a>
+                                    @if (hasYetki(YetkiKodlari.KuponlarYaz))
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("KuponDuzenle", "Personel", new { id = k.Id })">Duzenle</a>
+                                    }
+                                    @if (hasYetki(YetkiKodlari.KuponlarYonet))
+                                    {
+                                        <form method="post" action="@Url.Action("KuponSil", "Personel", new { id = k.Id })" class="d-inline" onsubmit="return confirm('Bu kuponu silmek istiyor musunuz?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

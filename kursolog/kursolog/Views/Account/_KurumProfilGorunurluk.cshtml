@@ -1,0 +1,32 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@if (Model.DetayKolonlariHazir)
+{
+    <div class="mb-3 kurum-profil-section">
+        <h3 class="kurum-profil-section-title">Public sayfada gorunurluk</h3>
+        <p class="text-muted small mb-3">Hangi bilgilerinizin halka acik kurum sayfanizda gorunecegini secin.</p>
+        <div class="row g-2">
+            @{
+                var items = new[] {
+                    new { N = "TelefonGosterilsinMi", L = "Telefon", V = Model.TelefonGosterilsinMi },
+                    new { N = "EmailGosterilsinMi", L = "E-posta", V = Model.EmailGosterilsinMi },
+                    new { N = "WhatsappGosterilsinMi", L = "WhatsApp", V = Model.WhatsappGosterilsinMi },
+                    new { N = "WebGosterilsinMi", L = "Web sitesi", V = Model.WebGosterilsinMi },
+                    new { N = "SosyalGosterilsinMi", L = "Sosyal medya", V = Model.SosyalGosterilsinMi },
+                    new { N = "AdresGosterilsinMi", L = "Adres", V = Model.AdresGosterilsinMi },
+                    new { N = "KonumGosterilsinMi", L = "Konum (harita)", V = Model.KonumGosterilsinMi },
+                    new { N = "CalismaSaatleriGosterilsinMi", L = "Calisma saatleri", V = Model.CalismaSaatleriGosterilsinMi }
+                };
+            }
+            @foreach (var i in items)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="@i.N" value="false" />
+                        <input class="form-check-input" type="checkbox" id="@i.N" name="@i.N" value="true" @(i.V ? "checked=\"checked\"" : "") />
+                        <label class="form-check-label" for="@i.N">@i.L</label>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

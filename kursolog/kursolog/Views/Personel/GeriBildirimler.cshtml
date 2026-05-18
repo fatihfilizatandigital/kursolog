@@ -1,0 +1,240 @@
+@model kursolog.Controllers.GeriBildirimListViewModel
+@{
+    ViewBag.Title = "Geri Bildirimler";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Yeni</div>
+            <div class="summary-card-value">@Model.YeniKayit</div>
+            <div class="summary-card-note">İlk inceleme bekleyen kayıtlar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Inceleniyor</div>
+            <div class="summary-card-value">@Model.IncelenenKayit</div>
+            <div class="summary-card-note">Takipte olan talepler.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Cozuldu</div>
+            <div class="summary-card-value">@Model.CozulenKayit</div>
+            <div class="summary-card-note">Sonuçlandirilan kayıtlar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Kapali</div>
+            <div class="summary-card-value">@Model.KapaliKayit</div>
+            <div class="summary-card-note">Arsivlenen veya kapanan kayıtlar.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Bug</div>
+            <div class="summary-card-value">@Model.BugSayisi</div>
+            <div class="summary-card-note">Hata veya teknik problem bildirimleri.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Yuksek oncelik</div>
+            <div class="summary-card-value">@Model.YuksekOncelikSayisi</div>
+            <div class="summary-card-note">Hızlı yanıt gerektiren kayıtlar.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("GeriBildirimler", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" name="q" value="@Model.AramaMetni" placeholder="Baslik, gonderen veya kaynak" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Tip</label>
+                    <select class="form-select" name="tip">
+                        <option value="">Tumu</option>
+                        <option value="1" @(Model.Tip == 1 ? "selected" : "")>Bug</option>
+                        <option value="2" @(Model.Tip == 2 ? "selected" : "")>Istek</option>
+                        <option value="3" @(Model.Tip == 3 ? "selected" : "")>Oneri</option>
+                        <option value="4" @(Model.Tip == 4 ? "selected" : "")>Sikayet</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="durum">
+                        <option value="">Tumu</option>
+                        <option value="0" @(Model.Durum == 0 ? "selected" : "")>Yeni</option>
+                        <option value="1" @(Model.Durum == 1 ? "selected" : "")>Inceleniyor</option>
+                        <option value="2" @(Model.Durum == 2 ? "selected" : "")>Cozuldu</option>
+                        <option value="3" @(Model.Durum == 3 ? "selected" : "")>Kapali</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Gonderen</label>
+                    <select class="form-select" name="rol">
+                        <option value="">Tumu</option>
+                        <option value="9" @(Model.Rol == 9 ? "selected" : "")>Misafir</option>
+                        <option value="0" @(Model.Rol == 0 ? "selected" : "")>Öğrenci</option>
+                        <option value="1" @(Model.Rol == 1 ? "selected" : "")>Kurum</option>
+                        <option value="2" @(Model.Rol == 2 ? "selected" : "")>Personel</option>
+                        <option value="3" @(Model.Rol == 3 ? "selected" : "")>Admin</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Oncelik</label>
+                    <select class="form-select" name="oncelik">
+                        <option value="">Tumu</option>
+                        <option value="1" @(Model.Oncelik == 1 ? "selected" : "")>Normal</option>
+                        <option value="2" @(Model.Oncelik == 2 ? "selected" : "")>Orta</option>
+                        <option value="3" @(Model.Oncelik == 3 ? "selected" : "")>Yuksek</option>
+                    </select>
+                </div>
+                <div class="col-lg-4">
+                    <label class="form-label small">Atanan personel</label>
+                    <select class="form-select" name="atananKullaniciId">
+                        <option value="">Tumu</option>
+                        @foreach (var p in Model.Personeller)
+                        {
+                            <option value="@p.Id" @(Model.AtananKullaniciId == p.Id ? "selected" : "")>@p.AdSoyad</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-4">
+                    <label class="form-label small">Sıralama</label>
+                    <select class="form-select" name="siralama">
+                        <option value="tarih_desc" @(Model.Siralama == "tarih_desc" ? "selected" : "")>Oluşturma (yeni once)</option>
+                        <option value="tarih_asc" @(Model.Siralama == "tarih_asc" ? "selected" : "")>Oluşturma (eski once)</option>
+                        <option value="oncelik" @(Model.Siralama == "oncelik" ? "selected" : "")>Oncelik</option>
+                    </select>
+                </div>
+                <div class="col-lg-4 d-flex gap-2 justify-content-end align-items-end">
+                    @if (Model.SeciliKayit != null)
+                    {
+                        <input type="hidden" name="id" value="@Model.SeciliKayit.Id" />
+                    }
+                    <button class="btn btn-primary" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("GeriBildirimler", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5" id="geri-bildirim-listesi">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Kayıt Listesi</h2>
+                    <p class="small text-muted mb-0">Bir kayıt secerek detay ve yönetim panelini acin.</p>
+                </div>
+                <div class="card-body list-focus">
+                    @if (Model.Kayitlar.Count == 0)
+                    {
+                        <div class="empty-state">Filtreye uygun geri bildirim kaydi bulunmuyor.</div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Kayitlar)
+                        {
+                            <a href="@Url.Action("GeriBildirimler", "Personel", new { id = item.Id, tip = Model.Tip, durum = Model.Durum, rol = Model.Rol, oncelik = Model.Oncelik, atananKullaniciId = Model.AtananKullaniciId, q = Model.AramaMetni, siralama = Model.Siralama })" class="text-decoration-none">
+                                <div class="border rounded-4 p-3 mb-2 @(Model.SeciliKayit != null && Model.SeciliKayit.Id == item.Id ? "bg-light" : "")">
+                                    <div class="d-flex justify-content-between gap-2 mb-1">
+                                        <strong class="text-dark">@item.Baslik</strong>
+                                        <span class="soft-badge @(item.Oncelik == 3 ? "soft-badge-red" : item.Durum == 0 ? "soft-badge-yellow" : item.Durum == 1 ? "soft-badge-purple" : "soft-badge-green")">@item.DurumText</span>
+                                    </div>
+                                    <div class="small text-muted">@item.TipText · @item.GonderenRolText</div>
+                                    <div class="small text-muted">@((string.IsNullOrWhiteSpace(item.GonderenAdSoyad) ? "-" : item.GonderenAdSoyad)) · @((string.IsNullOrWhiteSpace(item.GonderenEmail) ? "-" : item.GonderenEmail))</div>
+                                    <div class="small text-muted mt-1">@item.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                </div>
+                            </a>
+                        }
+                    }
+                    @Html.Partial("_PersonelSayfalama", Model.Sayfalama)
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card modüle-card detail-panel">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Kayıt Detayi</h2>
+                    <p class="small text-muted mb-0">Durum, oncelik, atama, iç not ve cevap alanlarini ayni akista yönetin.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.SeciliKayit == null)
+                    {
+                        <div class="empty-state">Detay görüntülemek için soldan bir kayıt seçin.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                            <h3 class="h5 mb-0">@Model.SeciliKayit.Baslik</h3>
+                            <span class="soft-badge soft-badge-gray">@Model.SeciliKayit.TipText</span>
+                            <span class="soft-badge @(Model.SeciliKayit.Oncelik == 3 ? "soft-badge-red" : Model.SeciliKayit.Oncelik == 2 ? "soft-badge-yellow" : "soft-badge-green")">@Model.SeciliKayit.OncelikText</span>
+                        </div>
+                        <div class="small text-muted mb-1">Gonderen: @Model.SeciliKayit.GonderenRolText / @(string.IsNullOrWhiteSpace(Model.SeciliKayit.GonderenAdSoyad) ? "-" : Model.SeciliKayit.GonderenAdSoyad)</div>
+                        <div class="small text-muted mb-1">İletişim: @(string.IsNullOrWhiteSpace(Model.SeciliKayit.GonderenEmail) ? "-" : Model.SeciliKayit.GonderenEmail) · @(string.IsNullOrWhiteSpace(Model.SeciliKayit.GonderenTelefon) ? "-" : Model.SeciliKayit.GonderenTelefon)</div>
+                        <div class="small text-muted mb-3">Kaynak: @(string.IsNullOrWhiteSpace(Model.SeciliKayit.KaynakSayfa) ? "-" : Model.SeciliKayit.KaynakSayfa)</div>
+
+                        <div class="border rounded-4 p-3 mb-3">
+                            <div class="small text-muted mb-1">Detay</div>
+                            <div>@Model.SeciliKayit.Icerik</div>
+                            @if (!string.IsNullOrWhiteSpace(Model.SeciliKayit.KaynakUrl))
+                            {
+                                <div class="small mt-3"><a href="@Model.SeciliKayit.KaynakUrl" target="_blank" rel="noopener">Kaynak sayfayı ac</a></div>
+                            }
+                        </div>
+
+                        using (Html.BeginForm("GeriBildirimGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.SeciliKayit.Id" />
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label small">Durum</label>
+                                    <select class="form-select" name="durum">
+                                        <option value="0" @(Model.SeciliKayit.Durum == 0 ? "selected" : "")>Yeni</option>
+                                        <option value="1" @(Model.SeciliKayit.Durum == 1 ? "selected" : "")>Inceleniyor</option>
+                                        <option value="2" @(Model.SeciliKayit.Durum == 2 ? "selected" : "")>Cozuldu</option>
+                                        <option value="3" @(Model.SeciliKayit.Durum == 3 ? "selected" : "")>Kapali</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small">Öncelik</label>
+                                    <select class="form-select" name="oncelik">
+                                        <option value="1" @(Model.SeciliKayit.Oncelik == 1 ? "selected" : "")>Normal</option>
+                                        <option value="2" @(Model.SeciliKayit.Oncelik == 2 ? "selected" : "")>Orta</option>
+                                        <option value="3" @(Model.SeciliKayit.Oncelik == 3 ? "selected" : "")>Yuksek</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small">Atanan personel</label>
+                                    <select class="form-select" name="atananPersonelId">
+                                        <option value="">Seçilmedi</option>
+                                        @foreach (var p in Model.Personeller)
+                                        {
+                                            <option value="@p.Id" @(Model.SeciliKayit.AtananPersonelId == p.Id ? "selected" : "")>@p.AdSoyad</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small">Personel notu</label>
+                                    <textarea class="form-control" name="personelNotu" rows="4" placeholder="İç takip notlari">@(Model.SeciliKayit.PersonelNotu ?? string.Empty)</textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small">Kullanıcıya dönüş</label>
+                                    <textarea class="form-control" name="cevap" rows="4" placeholder="Verilecek cevap veya sonuç notu">@(Model.SeciliKayit.Cevap ?? string.Empty)</textarea>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary mt-3" type="submit">Kaydı Güncelle</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

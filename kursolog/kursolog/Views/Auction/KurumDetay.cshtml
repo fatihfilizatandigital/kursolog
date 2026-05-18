@@ -1,0 +1,129 @@
+@model kursolog.Models.AuctionInstitutionDetailViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.Title = "Açık artırma detayi";
+    ViewBag.KurumPageTitle = Model.Auction.Baslik;
+    ViewBag.KurumPageDescription = "Teklif akisini, uzatma durumlarini ve kazanan özetini gercek zamanli olarak takip edin.";
+    ViewBag.KurumPageKicker = "Açık artırma detayi";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumListe", "Auction")" class="btn btn-outline-secondary">Listeye don</a>
+    <a href="@Url.Action("KurumKursDüzenle", "Account", new { id = Model.Auction.KursId })" class="btn btn-primary">Kursu düzenle</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Durum</span>
+        <p class="ogrenci-kpi-value">@Model.Auction.DurumText</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Guncel teklif</span>
+        <p class="ogrenci-kpi-value">@(Model.State.GuncelTeklifTutari.HasValue ? "₺" + Model.State.GuncelTeklifTutari.Value.ToString("0.##") : "-")</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Katilimci</span>
+        <p class="ogrenci-kpi-value">@Model.State.KatilimciSayisi</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Teklif</span>
+        <p class="ogrenci-kpi-value">@Model.State.TeklifSayisi</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="ogrenci-panel-card mb-4">
+            <span class="ogrenci-sidebar-label">Özet</span>
+            <h2 class="ogrenci-card-title">Açık artırma kurallari</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Başlangic</span><strong>@(Model.Auction.BaslangicTarihi.HasValue ? Model.Auction.BaslangicTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Bitis</span><strong>@(Model.Auction.BitisTarihi.HasValue ? Model.Auction.BitisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Aciklanma</span><strong>@(Model.Auction.AciklanmaTarihi.HasValue ? Model.Auction.AciklanmaTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Başlangic teklif</span><strong>₺@Model.Auction.BaşlangicTeklifTutari.ToString("0.##")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Minimum artis</span><strong>₺@Model.Auction.MinimumArtisTutari.ToString("0.##")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Depozito</span><strong>₺@Model.Auction.DepozitoTutari.ToString("0.##")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Kazanan sayisi</span><strong>@Model.Auction.KazananSayisi</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Uzatma</span><strong>@Model.Auction.UygulananUzatmaSayisi / @Model.Auction.MaksimumUzatmaSayisi</strong></div>
+            </div>
+            <div class="ogrenci-inline-actions mt-3">
+                <a href="@AuctionHelper.GetPublicUrl(Url, Model.Auction.Slug, Model.Auction.AuctionId)" target="_blank" rel="noopener" class="btn btn-outline-warning btn-sm">Public teklif sayfası</a>
+                <a href="@Url.Action("KurumKursDetay", "Account", new { id = Model.Auction.KursId })" class="btn btn-outline-secondary btn-sm">Kurs detayi</a>
+            </div>
+        </div>
+
+        <div class="ogrenci-panel-card mb-4">
+            <span class="ogrenci-sidebar-label">Son teklifler</span>
+            <h2 class="ogrenci-card-title">Liderlik tablosu</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr><th>Katilimci</th><th>Tutar</th><th>Tarih</th><th>Durum</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.SonTeklifler == null || Model.SonTeklifler.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Henüz teklif yok.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var bid in Model.SonTeklifler)
+                            {
+                                <tr>
+                                    <td>@bid.KullaniciAdSoyad</td>
+                                    <td>₺@bid.Tutar.ToString("0.##")</td>
+                                    <td>@bid.Tarih.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                    <td>@(bid.LiderMi ? "Lider" : "Sirada")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Kazananlar</span>
+            <h2 class="ogrenci-card-title">Mevcut sonuç tablosu</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr><th>Sira</th><th>Katilimci</th><th>Tutar</th><th>Ek ödeme</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Kazananlar == null || Model.Kazananlar.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Sonuç olusmadi.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var winner in Model.Kazananlar)
+                            {
+                                <tr>
+                                    <td>@winner.SiraNo</td>
+                                    <td>@winner.KullaniciAdSoyad</td>
+                                    <td>₺@winner.TeklifTutari.ToString("0.##")</td>
+                                    <td>₺@winner.EkÖdemeTutari.ToString("0.##")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Canli durum</span>
+            <h2 class="ogrenci-card-title">Hızlı özet</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Sonraki minimum</span><strong>₺@Model.State.SonrakiMinimumTeklif.ToString("0.##")</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Katilimci</span><strong>@Model.State.KatilimciSayisi</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Teklif</span><strong>@Model.State.TeklifSayisi</strong></div>
+                <div class="ogrenci-summary-item"><span class="ogrenci-meta-text">Uygulanan uzatma</span><strong>@Model.State.UygulananUzatmaSayisi</strong></div>
+            </div>
+        </div>
+    </div>
+</div>

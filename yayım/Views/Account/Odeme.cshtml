@@ -1,0 +1,93 @@
+@model kursolog.Controllers.OdemeViewModel
+@{
+    ViewBag.Title = "Odeme";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Odeme";
+    ViewBag.StudentPageDescription = "Kart bilgilerinizi guvenli bir duzende girin, siparis ozetinizi kontrol edin ve satin alma islemini tamamlayin.";
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-secondary">Sepete don</a>
+}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="ogrenci-checkout-card">
+            <span class="ogrenci-sidebar-label">Odeme formu</span>
+            <h2 class="ogrenci-card-title">Kart bilgilerinizi girin</h2>
+            <p class="ogrenci-card-subtitle">Bilgilerinizi dikkatlice kontrol ederek islemi tamamlayin. Satin alma sonrasinda kurslariniz hesabiniza otomatik tanimlanir.</p>
+
+            <form action="@Url.Action("OdemeTamamla", "Account")" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label">Kart uzerindeki ad</label>
+                    <input type="text" name="kartUzerindekiAd" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Kart numarasi</label>
+                    <input type="text" name="kartNo" class="form-control" maxlength="19" required />
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Son kullanma (AA/YY)</label>
+                        <input type="text" name="sonKullanma" class="form-control" maxlength="5" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">CVV</label>
+                        <input type="password" name="cvv" class="form-control" maxlength="4" required />
+                    </div>
+                </div>
+
+                <div class="ogrenci-inline-actions mt-4">
+                    <button type="submit" class="btn btn-primary">Odemeyi tamamla</button>
+                    <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-secondary">Sepeti duzenle</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Guven ve bilgilendirme</span>
+            <h2 class="ogrenci-card-title">Odeme sonrasi surec</h2>
+            <ul class="ogrenci-list mb-0">
+                <li>Siparis tamamlandiginda kurslariniz aninda aktif hale gelir.</li>
+                <li>Kurslarinizdan kuruma mesaj gonderebilir ve soru iletebilirsiniz.</li>
+                <li>Odeme sonrasi yonlendirme ile dogrudan kurslariniz ekranina gecebilirsiniz.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="ogrenci-summary-stack">
+            <div class="ogrenci-summary-card">
+                <span class="ogrenci-sidebar-label">Siparis ozeti</span>
+                <h2 class="ogrenci-card-title">Bu odemede neler alinacak?</h2>
+                <div class="ogrenci-question-list">
+                    @foreach (var item in Model.Kalemler)
+                    {
+                        <div class="ogrenci-question-card">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <strong>@item.KursAd</strong>
+                                    <p class="ogrenci-card-text mb-0">Adet: @item.Adet</p>
+                                </div>
+                                <div class="ogrenci-cart-price">₺@((item.Fiyat * item.Adet).ToString("0.##"))</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="ogrenci-summary-total">
+                    <span>Toplam</span>
+                    <span>₺@Model.Toplam.ToString("0.##")</span>
+                </div>
+            </div>
+
+            <div class="ogrenci-summary-card">
+                <span class="ogrenci-sidebar-label">Kisayol</span>
+                <h2 class="ogrenci-card-title">Geri donus</h2>
+                <p class="ogrenci-card-text">Degisiklik yapmak isterseniz once sepetinizi duzenleyebilir, daha sonra ayni panel akisi icinde tekrar odemeye donebilirsiniz.</p>
+                <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-primary">Sepetime don</a>
+            </div>
+        </div>
+    </div>
+</div>

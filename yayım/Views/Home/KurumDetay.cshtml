@@ -1,0 +1,151 @@
+@model kursolog.Controllers.KurumSayfaViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = Model.Ad;
+    var galeri = Model.VitrinGaleriUrls ?? new List<string>();
+    var galeriVar = galeri.Count > 0;
+    var vitrinMetin = Model.VitrinAciklama ?? "";
+    var vitrinMetinVar = !string.IsNullOrWhiteSpace(vitrinMetin);
+    var ozetVar = !string.IsNullOrWhiteSpace(Model.Aciklama);
+    var cid = "kurumGaleri_" + Model.Id;
+    var mainImgId = cid + "_main";
+    string ilkGaleriUrl = null;
+    if (galeriVar)
+    {
+        ilkGaleriUrl = AppPathHelper.ResolveUrl(Url, galeri[0]);
+    }
+}
+
+<div class="kurum-sayfa">
+    <section class="kurum-sayfa-hero">
+        <div class="container py-4 py-md-5">
+            <div class="row align-items-center g-4">
+                <div class="col-md-auto text-center text-md-start">
+                    @if (!string.IsNullOrEmpty(Model.LogoUrl))
+                    {
+                        <div class="kurum-sayfa-logo-wrap mx-auto mx-md-0">
+                            <img src="@AppPathHelper.ResolveUrl(Url, Model.LogoUrl)" alt="@Model.Ad" class="kurum-sayfa-logo" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="kurum-sayfa-logo-placeholder mx-auto mx-md-0" aria-hidden="true">@(Model.Ad.Length > 0 ? Model.Ad.Substring(0, Math.Min(2, Model.Ad.Length)).ToUpperInvariant() : "K")</div>
+                    }
+                </div>
+                <div class="col">
+                    <p class="kurum-sayfa-kicker mb-2">Kurum</p>
+                    <h1 class="kurum-sayfa-title mb-3">@Model.Ad</h1>
+                    @if (ozetVar)
+                    {
+                        <p class="kurum-sayfa-lead mb-0">@Model.Aciklama</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        @if (galeriVar)
+        {
+            <section class="kurum-sayfa-section mb-5" aria-label="Kurum galerisi">
+                <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+                    <h2 class="kurum-sayfa-section-title mb-0">Galeri</h2>
+                    <span class="text-muted small">@galeri.Count gorsel</span>
+                </div>
+                <div class="kurum-sayfa-galeri-card card border-0 shadow-sm rounded-4 p-3 p-md-4">
+                    <div id="@cid" class="kurum-sayfa-galeri-layout">
+                        <div class="kurum-sayfa-galeri-ana">
+                            <img id="@mainImgId" src="@ilkGaleriUrl" alt="@Model.Ad — galeri 1" loading="eager" />
+                        </div>
+                        @if (galeri.Count > 1)
+                        {
+                            <div class="kurum-sayfa-galeri-thumbs" role="tablist" aria-label="Galeri secimi">
+                                @for (var i = 0; i < galeri.Count; i++)
+                                {
+                                    var u = galeri[i];
+                                    var ru = AppPathHelper.ResolveUrl(Url, u);
+                                    <button type="button" class="kurum-sayfa-galeri-pick @(i == 0 ? "is-active" : "")" role="tab" aria-selected="@(i == 0 ? "true" : "false")" aria-label="Gorsel @(i + 1) goster" data-alt-text="@System.Web.HttpUtility.HtmlAttributeEncode(Model.Ad + " — galeri " + (i + 1))">
+                                        <span class="kurum-sayfa-galeri-pick-inner">
+                                            <img src="@ru" alt="" loading="@(i < 4 ? "eager" : "lazy")" />
+                                        </span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        @if (vitrinMetinVar)
+        {
+            <section class="kurum-sayfa-section mb-5">
+                <h2 class="kurum-sayfa-section-title mb-3">Kurum hakkında</h2>
+                <div class="kurum-sayfa-prose card border-0 shadow-sm">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="kurum-sayfa-prose-inner">@vitrinMetin</div>
+                    </div>
+                </div>
+            </section>
+        }
+        else if (!galeriVar && !ozetVar)
+        {
+            <p class="text-muted mb-5">Bu kurum henuz detayli bir tanitim metni veya galeri eklememis. Asagida yayındaki kurslarini inceleyebilirsiniz.</p>
+        }
+
+        <section class="kurum-sayfa-section">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <h2 class="kurum-sayfa-section-title mb-0">Yayındaki kurslar</h2>
+                @if (Model.Kurslar.Count > 0)
+                {
+                    <span class="badge rounded-pill text-bg-light border">@Model.Kurslar.Count kurs</span>
+                }
+            </div>
+            @if (Model.Kurslar.Count == 0)
+            {
+                <div class="kurum-sayfa-empty card border-0 bg-light">
+                    <div class="card-body text-center py-5 text-muted">
+                        Bu kurumun su an listelenen kursu yok.
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-xl-3 home-kurs-kart-row">
+                    @foreach (var kurs in Model.Kurslar)
+                    {
+                        <div class="col d-flex">
+                            @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+@if (galeriVar && galeri.Count > 1)
+{
+    <script>
+        (function () {
+            var root = document.getElementById("@cid");
+            var main = document.getElementById("@mainImgId");
+            if (!root || !main) return;
+            root.addEventListener("click", function (e) {
+                var btn = e.target.closest(".kurum-sayfa-galeri-pick");
+                if (!btn || !root.contains(btn)) return;
+                var img = btn.querySelector("img");
+                if (!img || !img.src) return;
+                main.src = img.src;
+                var alt = btn.getAttribute("data-alt-text");
+                if (alt) main.alt = alt;
+                var picks = root.querySelectorAll(".kurum-sayfa-galeri-pick");
+                for (var i = 0; i < picks.length; i++) {
+                    picks[i].classList.remove("is-active");
+                    picks[i].setAttribute("aria-selected", "false");
+                }
+                btn.classList.add("is-active");
+                btn.setAttribute("aria-selected", "true");
+            });
+        })();
+    </script>
+}

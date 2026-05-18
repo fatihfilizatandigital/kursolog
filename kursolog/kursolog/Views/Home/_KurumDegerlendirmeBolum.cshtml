@@ -1,0 +1,85 @@
+@model kursolog.Helpers.IKurumDegerlendirmeOzeti
+@{
+    var kurumId = ViewData["KurumId"] as int? ?? 0;
+    var kurumAd = ViewData["KurumAd"] as string ?? "Kurum";
+    var tabloHazir = ViewData["KurumYorumTablosuHazir"] as bool? == true;
+    var yorumlar = ViewData["KurumOgrenciYorumlari"] as System.Collections.Generic.IList<kursolog.Controllers.KursDetayOgrenciYorumModel>
+        ?? new System.Collections.Generic.List<kursolog.Controllers.KursDetayOgrenciYorumModel>();
+    var oturumOgrenci = ViewData["OturumOgrenciMi"] as bool? == true;
+    var satinAlmis = ViewData["KurumdanSatinAlmis"] as bool? == true;
+    var yorumBirakabilir = ViewData["KurumYorumBirakabilir"] as bool? == true;
+    var donusKursId = ViewData["DonusKursId"] as int?;
+    var kurumPuanText = Model.KurumOrtalamaPuan.HasValue ? Model.KurumOrtalamaPuan.Value.ToString("0.0") : "Henüz puan yok";
+    var bolumId = "kurum-degerlendirme";
+}
+@if (!tabloHazir)
+{
+    return;
+}
+<section class="kurum-sayfa-section mb-5" id="@bolumId" aria-label="Kurum degerlendirmeleri">
+    <h2 class="kurum-sayfa-section-title mb-2">Kurum degerlendirmeleri</h2>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div class="fw-semibold fs-5">★ @kurumPuanText</div>
+        @if (Model.KurumDegerlendirmeSayisi > 0)
+        {
+            <span class="text-muted small">@Model.KurumDegerlendirmeSayisi degerlendirme</span>
+        }
+        else
+        {
+            <span class="text-muted small">Henuz degerlendirme yok</span>
+        }
+    </div>
+    <p class="small text-muted mb-3">Bu kurumdan en az bir ilan satin almis ogrenciler kurum hakkinda yildiz ve yorum birakabilir. Tum ziyaretciler puanlari ve yorumlari gorebilir.</p>
+    @if (yorumlar.Count > 0)
+    {
+        <div class="vstack gap-2 mb-3">
+            @foreach (var y in yorumlar)
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body py-3">
+                        <strong class="small">@y.Ad @(string.IsNullOrEmpty(y.Soyad) ? "" : y.Soyad.Substring(0, 1) + ".")</strong>
+                        <span class="text-muted small ms-2">★ @y.Puan · @y.Tarih.ToString("dd.MM.yyyy")</span>
+                        <div class="small mt-1 mb-0">@y.Yorum</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    @if (yorumBirakabilir)
+    {
+        <form method="post" action="@Url.Action("KurumOgrenciYorumEkle", "Account")" class="card border-0 shadow-sm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="kurumId" value="@kurumId" />
+            @if (donusKursId.HasValue)
+            {
+                <input type="hidden" name="kursId" value="@donusKursId.Value" />
+            }
+            <div class="card-body">
+                <h3 class="h6 mb-2">@kurumAd icin degerlendirme birakin</h3>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="kurumPuan_@kurumId">Yildiz puaniniz</label>
+                    <select id="kurumPuan_@kurumId" name="puan" class="form-select form-select-sm" required>
+                        <option value="">Secin</option>
+                        <option value="5">5 yildiz</option>
+                        <option value="4">4 yildiz</option>
+                        <option value="3">3 yildiz</option>
+                        <option value="2">2 yildiz</option>
+                        <option value="1">1 yildiz</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <textarea name="yorum" class="form-control" rows="3" maxlength="2000" placeholder="Kurum deneyiminizi paylasin…" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Yorum ve puan ekle</button>
+            </div>
+        </form>
+    }
+    else if (oturumOgrenci && !satinAlmis)
+    {
+        <p class="small text-muted mb-0">Bu kuruma yorum yazmak icin kurumdan en az bir ilan satin almis olmaniz gerekir.</p>
+    }
+    else if (oturumOgrenci && satinAlmis && !yorumBirakabilir)
+    {
+        <p class="small text-muted mb-0">Bu kurum icin degerlendirmenizi zaten biraktiniz.</p>
+    }
+</section>

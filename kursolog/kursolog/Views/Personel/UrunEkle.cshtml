@@ -1,0 +1,61 @@
+@model kursolog.Controllers.PersonelUrunFormModel
+@{
+    ViewBag.Title = "Ürün Ekle";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var seciliKategoriIds = Model.KategoriIds ?? new List<int>();
+}
+
+<div class="modüle-card">
+    <div class="card-header"><h2 class="h5 mb-0">Yeni ürün</h2></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Katalogda ürün adı, eğitim tipi (online / örgün), kategoriler ve kuruma özel not tutulur. İlan metinleri kurum tarafından ilan formunda girilir; kurum notu yalnızca ilan oluştururken kurum panelinde gösterilir.</p>
+        @using (Html.BeginForm("UrunEkle", "Personel", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Aktif" value="true" />
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">Ürün adı</label>
+                    <input name="Ad" value="@Model.Ad" class="form-control" required maxlength="300" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label d-block">Eğitim tipi</label>
+                    <div class="d-flex flex-wrap gap-3 pt-1">
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="Online" value="true" id="urunEkleOnline" @(Model.Online ? "checked" : null) />
+                            Online
+                        </label>
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="Online" value="false" id="urunEkleOrgun" @(!Model.Online ? "checked" : null) />
+                            Örgün
+                        </label>
+                    </div>
+                    <div class="form-text">Örgün ürünlerde kurum ilanlarında konum bilgisi istenir.</div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Kategoriler</label>
+                    <div class="border rounded-3 p-2" style="max-height:280px; overflow:auto;">
+                        @{
+                            var kokler = Model.KategoriSecenekleri.Where(x => !x.UstKategoriId.HasValue).OrderBy(x => x.Sira).ThenBy(x => x.Ad).ToList();
+                            var treeVd = new ViewDataDictionary(ViewData);
+                            treeVd["TumKategoriler"] = Model.KategoriSecenekleri;
+                            treeVd["SeciliKategoriIds"] = seciliKategoriIds;
+                            treeVd["Depth"] = 0;
+                        }
+                        @Html.Partial("_PersonelUrunKategoriTree", kokler, treeVd)
+                    </div>
+                    <div class="small text-muted mt-1">Birden fazla kategori seçebilirsiniz.</div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Kurum için ürün notu</label>
+                    <textarea name="KurumIcinNot" class="form-control" rows="4" maxlength="8000" placeholder="Örn. zorunlu belgeler, fiyat politikası, yasaklı ifadeler…">@Model.KurumIcinNot</textarea>
+                    <div class="form-text">Bu metin yalnızca kurumun ilan eklerken gördüğü bilgilendirme alanında yer alır; yayındaki ilanda gösterilmez.</div>
+                </div>
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Urunler","Personel")">İptal</a>
+                    <button class="btn btn-primary" type="submit">Kaydet</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,66 @@
+@model kursolog.Controllers.KurumUrunYetkiYonetimViewModel
+@{
+    ViewBag.Title = "Kurum Ürün Izinleri";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="modüle-card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h5 mb-0">@Model.KurumAd - ürün izinleri</h2>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            @using (Html.BeginForm("KurumUrunIzinleri", "Personel", FormMethod.Get))
+            {
+                <input type="hidden" name="kurumId" value="@Model.KurumId" />
+                <input type="search" name="q" value="@Model.AramaMetni" class="form-control form-control-sm" placeholder="Ürün veya kategori ara..." style="min-width:200px;" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Ara</button>
+            }
+            <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("KurumDetay","Personel",new { id = Model.KurumId })">Kurum detay</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="small text-muted mb-2">Toplam @Model.ToplamKayit kayıt &mdash; sayfa @Model.Sayfa (@Model.SayfaBoyutu / sayfa)</div>
+        @using (Html.BeginForm("KurumUrunIzinleriKaydet", "Personel", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="kurumId" value="@Model.KurumId" />
+            <div class="table-responsive">
+                <table class="table data-table align-middle mb-0">
+                    <thead><tr><th>Izin</th><th>Ürün</th><th>Kategori</th><th>Fiyat</th><th>Tip</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in Model.Urunler)
+                        {
+                            <tr>
+                                <td><input type="checkbox" name="urunId" value="@u.UrunId" @(u.KurumaAcik ? "checked" : null) @(u.Aktif ? null : "disabled") /></td>
+                                <td>@u.UrunAd</td>
+                                <td>@u.KategoriAd</td>
+                                <td>₺@u.VarsayilanFiyat.ToString("0.##")</td>
+                                <td>@(u.Online ? "Online" : "Orgun")</td>
+                                <td>@(u.Aktif ? "Aktif" : "Pasif urun")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-end mt-3">
+                <button class="btn btn-primary" type="submit">Izinleri kaydet</button>
+            </div>
+        }
+        @{
+            var sonSayfa = Math.Max(1, (int)Math.Ceiling(Model.ToplamKayit / (double)Model.SayfaBoyutu));
+        }
+        @if (sonSayfa > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm mb-0 justify-content-center flex-wrap">
+                    @for (var p = 1; p <= sonSayfa; p++)
+                    {
+                        var aktif = p == Model.Sayfa;
+                        <li class="page-item @(aktif ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("KurumUrunIzinleri", "Personel", new { kurumId = Model.KurumId, q = Model.AramaMetni, sayfa = p })">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

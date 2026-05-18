@@ -1,0 +1,141 @@
+@model kursolog.Controllers.DestekMerkeziViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Destek";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Destek merkezi";
+    ViewBag.KurumPageDescription = "Ödeme, öğrenci sikayeti ve yayın kaynakli destek taleplerinizi hazir basliklarla acin; personel cevaplarini tek akista takip edin.";
+    ViewBag.KurumPageKicker = "Operasyon destegi";
+    var vm = Model ?? new kursolog.Controllers.DestekMerkeziViewModel();
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("KurumMesajlar", "Account")" class="btn btn-primary">Mesajlar</a>
+}
+
+@{
+    var destekHazir = vm.DestekTablosuHazir;
+    var talepVar = destekHazir && vm.Talepler.Count > 0;
+    var seciliTalep = vm.SeciliTalep;
+}
+
+@if (TempData["KurumDestekMesaj"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @TempData["KurumDestekMesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Açık talep</span><p class="ogrenci-kpi-value">@vm.AcikTalep</p></div>
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">İşlemde</span><p class="ogrenci-kpi-value">@vm.IslemdeTalep</p></div>
+    <div class="ogrenci-kpi-item"><span class="ogrenci-kpi-label">Kapali</span><p class="ogrenci-kpi-value">@vm.KapaliTalep</p></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card modüle-card">
+            <div class="card-header">
+                <h2 class="h5 mb-1">Yeni destek talebi</h2>
+                <p class="small text-muted mb-0">Operasyon ekibine dogrudan dogru kategori ile ulasin.</p>
+            </div>
+            <div class="card-body">
+                @using (Html.BeginForm("KurumDestekEkle", "Account", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="kaynakUrl" value="@Request.RawUrl" />
+                    <div class="mb-3">
+                        <label class="form-label small">Kategori</label>
+                        <select class="form-select" name="kategori" required>
+                            <option value="">Seçiniz</option>
+                            <option value="ödeme_sorunu">Ödeme / tahsilat sorunu</option>
+                            <option value="öğrenci_sikayet">Öğrenci sikayeti</option>
+                            <option value="hesap_erisim">Hesap erisim sorunu</option>
+                            <option value="yayın_sorunu">Kurs yayın / onay sorunu</option>
+                            <option value="iletişim_sorunu">İletişim / mesaj sorunu</option>
+                            <option value="diger">Diger</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Hazir baslik</label>
+                        <select class="form-select" name="hazirBaslik">
+                            <option value="">Hazir baslik seçin</option>
+                            <option value="Ödeme veya tahsilat kaydimi goremi yorum">Ödeme veya tahsilat kaydimi goremiyorum</option>
+                            <option value="Bir öğrenci ile ilgili sikayetimi iletmek istiyorum">Bir öğrenci ile ilgili sikayetimi iletmek istiyorum</option>
+                            <option value="Kurum hesabıma erisim sorunu yasiyorum">Kurum hesabıma erisim sorunu yasiyorum</option>
+                            <option value="Kursumun yayın veya onay sureciyle ilgili destek istiyorum">Kursumun yayın veya onay sureciyle ilgili destek istiyorum</option>
+                            <option value="Mesajlasma alaninda teknik sorun yasiyorum">Mesajlasma alaninda teknik sorun yasiyorum</option>
+                            <option value="Kurum panelinde beklenmeyen bir hata aliyorum">Kurum panelinde beklenmeyen bir hata aliyorum</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Baslik</label>
+                        <input class="form-control" name="baslik" maxlength="200" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Detay</label>
+                        <textarea class="form-control" name="icerik" rows="5" required></textarea>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Talep oluştur</button>
+                }
+            </div>
+        </div>
+        
+    </div>
+    <div class="col-lg-8">
+        <div class="card modüle-card">
+            <div class="card-header">
+                <h2 class="h5 mb-1">Talep geçmişi</h2>
+                <p class="small text-muted mb-0">Acik taleplerde personel ile mesajlasin; kapali talepler salt okunurdur.</p>
+            </div>
+            <div class="card-body">
+                <div class="empty-state" style="display:@(!destekHazir ? "block" : "none")">Destek modülü henüz hazir degil.</div>
+                <div class="empty-state" style="display:@(destekHazir && !talepVar ? "block" : "none")">Henüz destek talebi oluşturmadiniz.</div>
+                <div class="row g-3" style="display:@(talepVar ? "flex" : "none")">
+                    <div class="col-lg-5">
+                        @foreach (var item in vm.Talepler)
+                        {
+                            <a href="@Url.Action("KurumDestek", "Account", new { id = item.Id })" class="text-decoration-none">
+                                <div class="border rounded-4 p-3 mb-2 @(seciliTalep != null && seciliTalep.Id == item.Id ? "bg-light" : "")">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <strong class="text-dark">@item.Baslik</strong>
+                                        <span class="soft-badge @(item.Durum == 0 ? "soft-badge-yellow" : item.Durum == 1 ? "soft-badge-purple" : "soft-badge-green")">@(item.Durum == 0 ? "Acik" : item.Durum == 1 ? "Islemde" : "Kapali")</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">@item.TalepKategori</div>
+                                    <div class="small text-muted">@item.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                    <div class="col-lg-7">
+                        @if (seciliTalep == null)
+                        {
+                            <div class="empty-state">Detay icin soldan bir talep secin.</div>
+                        }
+                        else
+                        {
+                            <div class="mb-2">
+                                <h3 class="h5 mb-1">@seciliTalep.Baslik</h3>
+                                <div class="small text-muted">Atanan: @(string.IsNullOrWhiteSpace(seciliTalep.AtananAdSoyad) ? "-" : seciliTalep.AtananAdSoyad)</div>
+                            </div>
+                            @Html.Partial("_DestekTalepSohbet", new DestekTalepSohbetPartialModel
+                            {
+                                TalepId = seciliTalep.Id,
+                                Durum = seciliTalep.Durum,
+                                MesajTablosuHazir = vm.MesajTablosuHazir,
+                                MesajGonderebilir = vm.MesajGonderebilir,
+                                OturumKullaniciId = vm.OturumKullaniciId,
+                                MesajGonderAction = "KurumDestekMesajGonder",
+                                MesajGonderController = "Account",
+                                Mesajlar = vm.Mesajlar,
+                                RouteValues = new { id = seciliTalep.Id }
+                            })
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

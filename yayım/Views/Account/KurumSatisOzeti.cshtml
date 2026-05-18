@@ -1,0 +1,212 @@
+@model kursolog.Controllers.KurumSatisOzetiViewModel
+@{
+    ViewBag.Title = "Satış özeti";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Performans";
+    ViewBag.KurumPageDescription = "Satis, ogrenci ilgisi, favori, puan ve mesaj hareketlerini tek ekranda degerlendirin.";
+    ViewBag.KurumPageKicker = "Performans modulu";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-primary">Kurs yonetimi</a>
+}
+
+<div class="ogrenci-stat-grid">
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Toplam gelir</span>
+        <p class="ogrenci-stat-value">@Model.ToplamGelir.ToString("N0")</p>
+        <p class="ogrenci-card-text mb-0">Tamamlanan siparislerden gelen toplam kurum payi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Son 30 gun</span>
+        <p class="ogrenci-stat-value">@Model.SonOtuzGunGelir.ToString("N0")</p>
+        <p class="ogrenci-card-text mb-0">Yakin donemdeki satis hizini gosterir.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Siparis</span>
+        <p class="ogrenci-stat-value">@Model.TamamlananSiparisSayisi</p>
+        <p class="ogrenci-card-text mb-0">Tamamlanan toplam siparis adedi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Son 7 gun</span>
+        <p class="ogrenci-stat-value">@Model.SonYediGunSiparis</p>
+        <p class="ogrenci-card-text mb-0">Son hafta icindeki siparis hareketi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Favoriler</span>
+        <p class="ogrenci-stat-value">@(Model.FavoriTablosuHazir ? Model.ToplamFavoriSayisi.ToString() : "-")</p>
+        <p class="ogrenci-card-text mb-0">Kurslarinizin topladigi favori ilgisi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Ortalama puan</span>
+        <p class="ogrenci-stat-value">@(Model.YorumTablosuHazir ? Model.OrtalamaPuan.ToString("0.0") : "-")</p>
+        <p class="ogrenci-card-text mb-0">Yorumlanan kurslarin ortalama ogrenci puani.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Satis omurgasi</span>
+            <h2 class="ogrenci-card-title">Kurs bazli gelir dagilimi</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Kurs</th>
+                            <th class="text-end">Adet</th>
+                            <th class="text-end">Gelir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.KursBazli.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Henuz satis yok.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var r in Model.KursBazli)
+                            {
+                                <tr>
+                                    <td class="small"><a href="@Url.Action("KurumKursDetay", "Account", new { id = r.KursId })">@r.KursAd</a></td>
+                                    <td class="text-end small">@r.SatilanAdet</td>
+                                    <td class="text-end small">@r.Gelir.ToString("N2") ₺</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="ogrenci-panel-card">
+                    <span class="ogrenci-sidebar-label">Favori performansi</span>
+                    <h2 class="ogrenci-card-title">En cok favorilenen kurslar</h2>
+                    @if (!Model.FavoriTablosuHazir || Model.EnCokFavorilenenKurslar.Count == 0)
+                    {
+                        <p class="ogrenci-card-text mb-0">Favori verisi henuz goruntulenebilir durumda degil.</p>
+                    }
+                    else
+                    {
+                        <div class="ogrenci-summary-list">
+                            @foreach (var kurs in Model.EnCokFavorilenenKurslar)
+                            {
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">@kurs.Ad</span>
+                                    <strong>@kurs.FavoriSayisi fav</strong>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="ogrenci-panel-card">
+                    <span class="ogrenci-sidebar-label">Yorum performansi</span>
+                    <h2 class="ogrenci-card-title">En cok yorum alan kurslar</h2>
+                    @if (!Model.YorumTablosuHazir || Model.EnCokYorumAlanKurslar.Count == 0)
+                    {
+                        <p class="ogrenci-card-text mb-0">Yorum verisi henuz olusmadi.</p>
+                    }
+                    else
+                    {
+                        <div class="ogrenci-summary-list">
+                            @foreach (var kurs in Model.EnCokYorumAlanKurslar)
+                            {
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">@kurs.Ad</span>
+                                    <strong>@kurs.DegerlendirmeSayisi yorum / @(kurs.OrtalamaPuan.HasValue ? kurs.OrtalamaPuan.Value.ToString("0.0") : "-")</strong>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Son siparisler</span>
+            <h2 class="ogrenci-card-title">Ogrenci bazli son islemler</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Ogrenci</th>
+                            <th class="text-end">Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.SonSiparisler.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Kayit yok.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var s in Model.SonSiparisler)
+                            {
+                                <tr>
+                                    <td class="small text-nowrap">@s.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="small">@s.OgrenciAdSoyad</td>
+                                    <td class="text-end small">@s.KurumPayi.ToString("N2") ₺</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Genel sinyaller</span>
+            <h2 class="ogrenci-card-title">Kisa performans ozeti</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Toplam ogrenci</span>
+                    <strong>@Model.ToplamOgrenciSayisi</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Toplam yorum</span>
+                    <strong>@(Model.YorumTablosuHazir ? Model.ToplamYorumSayisi.ToString() : "-")</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Bekleyen soru</span>
+                    <strong>@Model.YanitBekleyenSoruSayisi</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Mesaj hareketi</span>
+            <h2 class="ogrenci-card-title">Iletisim yogunlugu</h2>
+            @if (!Model.MesajTablosuHazir || Model.MesajHareketi.Count == 0)
+            {
+                <p class="ogrenci-card-text mb-0">Mesaj hareketi bulunmuyor.</p>
+            }
+            else
+            {
+                <div class="ogrenci-summary-list">
+                    @foreach (var item in Model.MesajHareketi)
+                    {
+                        <div class="ogrenci-summary-card">
+                            <div class="ogrenci-summary-item">
+                                <div>
+                                    <strong>@item.KursAd</strong><br />
+                                    <span class="ogrenci-meta-text">@item.OgrenciAdSoyad</span>
+                                </div>
+                                <strong>@item.Okunmamis</strong>
+                            </div>
+                            <p class="ogrenci-card-text mb-0">@(string.IsNullOrWhiteSpace(item.SonMesajOzeti) ? "Son mesaj ozeti yok." : item.SonMesajOzeti)</p>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

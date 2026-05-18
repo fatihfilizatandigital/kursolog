@@ -1,0 +1,245 @@
+@model kursolog.Controllers.KurumDetayViewModel
+@{
+    ViewBag.Title = "Kurum Detayı";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Durum</div>
+            <div class="summary-card-value">@(Model.Kurum.OnayDurumu == 0 ? "Beklemede" : Model.Kurum.OnayDurumu == 1 ? "Onaylı" : "Red")</div>
+            <div class="summary-card-note">Başvuru tarihi: @Model.Kurum.BasvuruTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Hesap erişimi</div>
+            <div class="summary-card-value">@(Model.HesapAktif ? "Açık" : "Pasif")</div>
+            <div class="summary-card-note">Kurum kullanıcı hesabı erişimi.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Kurs sayısı</div>
+            <div class="summary-card-value">@Model.Kurum.KursSayisi</div>
+            <div class="summary-card-note">Kuruma bağlı toplam kurs.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Şehir</div>
+            <div class="summary-card-value">@Model.Kurum.Sehir</div>
+            <div class="summary-card-note">Adres verisinden okunur.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card module-card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Temel Kurum Bilgileri</h2>
+                    <p class="small text-muted mb-0">Onay durumu, iletişim ve açıklama alanlarını doğrudan düzenleyin.</p>
+                </div>
+                <div class="card-body">
+                    @using (Html.BeginForm("KurumGuncelle", "Personel", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Kurum.Id" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small">Kurum adı</label>
+                                <input class="form-control" name="ad" value="@Model.Kurum.Ad" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Vergi no</label>
+                                <input class="form-control" name="vergiNo" value="@Model.Kurum.VergiNo" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">E-posta</label>
+                                <input class="form-control" name="email" value="@Model.Kurum.Email" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Telefon</label>
+                                <input class="form-control" name="telefon" value="@Model.Kurum.Telefon" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Adres</label>
+                                <input class="form-control" name="adres" value="@Model.Kurum.Adres" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Açıklama</label>
+                                <textarea class="form-control" name="aciklama" rows="3">@Model.Kurum.Aciklama</textarea>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Onay durumu</label>
+                                <select class="form-select" name="onayDurumu">
+                                    <option value="0" @(Model.Kurum.OnayDurumu == 0 ? "selected" : "")>Beklemede</option>
+                                    <option value="1" @(Model.Kurum.OnayDurumu == 1 ? "selected" : "")>Onaylandı</option>
+                                    <option value="2" @(Model.Kurum.OnayDurumu == 2 ? "selected" : "")>Reddedildi</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary mt-3" type="submit">Bilgileri Kaydet</button>
+                    }
+                </div>
+            </div>
+
+            <div class="card module-card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Kurumun Kursları</h2>
+                    <p class="small text-muted mb-0">Aktiflik, yayın talebi sonucu ve işlem geçmişi aynı listede.</p>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Kurslar.Count == 0)
+                    {
+                        <div class="p-3">
+                            <div class="empty-state">Bu kuruma bağlı kurs bulunmuyor.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table data-table mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Kurs</th>
+                                        <th>Yayın</th>
+                                        <th>Moderasyon</th>
+                                        <th>İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var kurs in Model.Kurslar)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@kurs.Ad</strong>
+                                                <div class="small text-muted">@kurs.Fiyat.ToString("0.##") ₺ · @(kurs.Online ? "Online" : "Örgün")</div>
+                                                @if (!string.IsNullOrWhiteSpace(kurs.KisaAciklama))
+                                                {
+                                                    <div class="small mt-1">@kurs.KisaAciklama</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="soft-badge @(kurs.Aktif ? "soft-badge-green" : "soft-badge-gray")">@(kurs.Aktif ? "Aktif" : "Pasif")</span>
+                                            </td>
+                                            <td>
+                                                @if (kurs.SonOnayDurumu.HasValue)
+                                                {
+                                                    <span class="soft-badge @(kurs.SonOnayDurumu.Value == 0 ? "soft-badge-yellow" : kurs.SonOnayDurumu.Value == 1 ? "soft-badge-green" : "soft-badge-red")">
+                                                        @(kurs.SonOnayDurumu.Value == 0 ? "Beklemede" : kurs.SonOnayDurumu.Value == 1 ? "Onaylandı" : "Reddedildi")
+                                                    </span>
+                                                    if (!string.IsNullOrWhiteSpace(kurs.SonOnayNotu))
+                                                    {
+                                                        <div class="small text-muted mt-1">@kurs.SonOnayNotu</div>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Talep kaydı yok</span>
+                                                }
+                                            </td>
+                                            <td class="small text-muted">
+                                                @(kurs.IslemTarihi.HasValue ? kurs.IslemTarihi.Value.ToString("dd.MM.yyyy HH:mm") : (kurs.TalepTarihi.HasValue ? kurs.TalepTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "-"))
+                                                <div>@(string.IsNullOrWhiteSpace(kurs.SonIslemYapanAd) ? "-" : kurs.SonIslemYapanAd)</div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card module-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Geçmiş İşlemler</h2>
+                    <p class="small text-muted mb-0">Kurum notları ve kurs yayın süreci birleşik zaman akışı.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.Gecmis.Count == 0)
+                    {
+                        <div class="empty-state">Kayıtlı işlem geçmişi bulunmuyor.</div>
+                    }
+                    else
+                    {
+                        <div class="timeline">
+                            @foreach (var item in Model.Gecmis)
+                            {
+                                <div class="timeline-item">
+                                    <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                                        <strong>@item.Baslik</strong>
+                                        <span class="soft-badge soft-badge-gray">@item.IslemTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                                    </div>
+                                    <div class="small text-muted mb-1">@item.IslemYapanAd</div>
+                                    <div>@item.Detay</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="detail-panel">
+                <div class="card module-card mb-4">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">Güvenli Erişim Akışı</h2>
+                        <p class="small text-muted mb-0">Kurum silmeden erişimi açıp kapatın.</p>
+                    </div>
+                    <div class="card-body">
+                        @using (Html.BeginForm("KurumErisimGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kurumId" value="@Model.Kurum.Id" />
+                            <input type="hidden" name="aktif" value="@(Model.HesapAktif ? "false" : "true")" />
+                            <div class="mb-3">
+                                <label class="form-label small">İşlem notu</label>
+                                <textarea class="form-control" rows="3" name="notMetni" placeholder="Pasife alma / yeniden açma nedeni"></textarea>
+                            </div>
+                            <button class="btn @(Model.HesapAktif ? "btn-outline-danger" : "btn-outline-success") w-100" type="submit">
+                                @(Model.HesapAktif ? "Kurum Erişimini Pasife Al" : "Kurum Erişimini Aç")
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="card module-card">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">Denetim Notları</h2>
+                        <p class="small text-muted mb-0">Zaman damgası ve işlem yapan kişi görünür.</p>
+                    </div>
+                    <div class="card-body">
+                        @using (Html.BeginForm("KurumNotEkle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kurumId" value="@Model.Kurum.Id" />
+                            <textarea class="form-control mb-2" name="notMetni" rows="3" placeholder="Kurum notu ekleyin"></textarea>
+                            <button class="btn btn-outline-primary btn-sm w-100" type="submit">Not Ekle</button>
+                        }
+                        <hr />
+                        @if (Model.Notlar.Count == 0)
+                        {
+                            <div class="empty-state">Henüz not yok.</div>
+                        }
+                        else
+                        {
+                            foreach (var n in Model.Notlar)
+                            {
+                                <div class="border rounded-3 p-3 mb-2">
+                                    <div class="small text-muted mb-1">@n.YazanAd · @n.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                    <div>@n.NotMetni</div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

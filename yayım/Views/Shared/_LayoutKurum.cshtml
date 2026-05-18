@@ -1,0 +1,191 @@
+@{
+    var kurumAction = ViewContext.RouteData.Values["action"] as string ?? "";
+    var kurumAd = (Session["UserAd"] as string ?? "").Trim();
+    var kurumSoyad = (Session["UserSoyad"] as string ?? "").Trim();
+    var kurumTamAd = (kurumAd + " " + kurumSoyad).Trim();
+    if (string.IsNullOrWhiteSpace(kurumTamAd))
+    {
+        kurumTamAd = "Kurum Hesabi";
+    }
+
+    var basHarfler = "";
+    if (!string.IsNullOrWhiteSpace(kurumAd))
+    {
+        basHarfler += kurumAd.Substring(0, 1).ToUpperInvariant();
+    }
+    if (!string.IsNullOrWhiteSpace(kurumSoyad))
+    {
+        basHarfler += kurumSoyad.Substring(0, 1).ToUpperInvariant();
+    }
+    if (string.IsNullOrWhiteSpace(basHarfler))
+    {
+        basHarfler = "KH";
+    }
+
+    var pageTitle = ViewBag.KurumPageTitle as string ?? ViewBag.Title as string ?? "Kurum Paneli";
+    var pageDescription = ViewBag.KurumPageDescription as string ?? "Kurslarinizi, ogrenci iletisimini ve performansinizi tek bir merkezden yonetin.";
+    var pageKicker = ViewBag.KurumPageKicker as string ?? "Kursolog kurum paneli";
+
+    var panelAktif = kurumAction == "KurumPanel";
+    var kursYonetimiAktif = kurumAction == "KurumKurslarim" || kurumAction == "KurumKursDetay" || kurumAction == "KurumKursDuzenle"
+        || kurumAction == "KurumKursEkle" || kurumAction == "KurumKursOgrencileri" || kurumAction == "KurumKursOgrenciSohbet"
+        || kurumAction == "KurumKursSorular" || kurumAction == "KurumKursDersSorular";
+    var mesajAktif = kurumAction == "KurumMesajlar" || kurumAction == "KurumKursOgrenciSohbet";
+    var destekAktif = kurumAction == "KurumDestek";
+    var performansAktif = kurumAction == "KurumSatisOzeti";
+    var kurumSayfamAktif = kurumAction == "KurumVitrin";
+    var profilAktif = kurumAction == "KurumProfil" || kurumAction == "KurumSifreDegistir";
+    var kursListeAktif = kurumAction == "KurumKurslarim";
+    var kursYeniAktif = kurumAction == "KurumKursEkle";
+    var kursDetayAktif = kurumAction == "KurumKursDetay" || kurumAction == "KurumKursDuzenle";
+    var kursOgrenciAktif = kurumAction == "KurumKursOgrencileri" || kurumAction == "KurumKursOgrenciSohbet";
+    var kursSoruAktif = kurumAction == "KurumKursSorular" || kurumAction == "KurumKursDersSorular";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Kursolog</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    @RenderSection("styles", required: false)
+</head>
+<body class="ogrenci-layout-body">
+    <header class="header-top sticky-top">
+        <nav class="navbar navbar-light header-navbar">
+            <div class="container header-nav-shell">
+                <div class="header-nav-start d-flex align-items-center min-w-0">
+                    <a href="@Url.Action("Index", "Home")" class="navbar-brand header-nav-brand d-flex align-items-center flex-shrink-0">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" class="header-logo" />
+                    </a>
+                    <div class="min-w-0">
+                        <span class="ogrenci-sidebar-label">Kurum alani</span>
+                        <div class="small text-muted">Kurslar, ogrenciler ve performans tek panelde</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-header btn-header-login">
+                        <span class="btn-text">Siteye don</span>
+                    </a>
+                    <a href="@Url.Action("Logout", "Account")" class="btn btn-header btn-header-login">
+                        <span class="btn-text">Cikis Yap</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    @Html.Partial("_GeriBildirimForm")
+
+    <main class="body-content ogrenci-layout-main">
+        <div class="container ogrenci-shell py-4 py-lg-5">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3 d-lg-none">
+                <button class="btn btn-outline-secondary ogrenci-sidebar-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#kurumSidebar" aria-expanded="false" aria-controls="kurumSidebar">
+                    Menuler
+                </button>
+                <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-sm btn-outline-secondary">Yeni kurs</a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-5 col-xl-4">
+                    <aside class="collapse d-lg-block ogrenci-sidebar" id="kurumSidebar">
+                        <div class="ogrenci-sidebar-card ogrenci-sidebar-profile">
+                            <div class="ogrenci-avatar">@basHarfler</div>
+                            <div>
+                                <div class="ogrenci-sidebar-label">Kurum paneli</div>
+                                <h2 class="ogrenci-sidebar-name">@kurumTamAd</h2>
+                                <p class="ogrenci-sidebar-text mb-0">Kurslarinizi, ogrenci taleplerini ve son donem performansini daha duzenli bir panelden takip edin.</p>
+                            </div>
+                        </div>
+
+                        <nav class="ogrenci-sidebar-card ogrenci-sidebar-nav" aria-label="Kurum panel menusu">
+                            <a class="ogrenci-nav-link @(panelAktif ? "active" : "")" href="@Url.Action("KurumPanel", "Account")">Panel</a>
+                            <a class="ogrenci-nav-link @(kursYonetimiAktif ? "active" : "")" href="@Url.Action("KurumKurslarim", "Account")">Kurs Yonetimi</a>
+                            @if (kursYonetimiAktif)
+                            {
+                                <div class="ogrenci-subnav">
+                                    <a class="ogrenci-subnav-link @(kursListeAktif ? "active" : "")" href="@Url.Action("KurumKurslarim", "Account")">Tum kurslar</a>
+                                    <a class="ogrenci-subnav-link @(kursYeniAktif ? "active" : "")" href="@Url.Action("KurumKursEkle", "Account")">Yeni kurs ekle</a>
+                                    <span class="ogrenci-subnav-link @(kursDetayAktif ? "active" : "")">Kurs detay / duzenle</span>
+                                    <span class="ogrenci-subnav-link @(kursOgrenciAktif ? "active" : "")">Ogrenciler ve sohbet</span>
+                                    <span class="ogrenci-subnav-link @(kursSoruAktif ? "active" : "")">Soru moderasyonu</span>
+                                </div>
+                            }
+                            <a class="ogrenci-nav-link @(mesajAktif ? "active" : "")" href="@Url.Action("KurumMesajlar", "Account")">Mesajlar</a>
+                            <a class="ogrenci-nav-link @(destekAktif ? "active" : "")" href="@Url.Action("KurumDestek", "Account")">Destek</a>
+                            <a class="ogrenci-nav-link @(performansAktif ? "active" : "")" href="@Url.Action("KurumSatisOzeti", "Account")">Performans</a>
+                            <a class="ogrenci-nav-link @(kurumSayfamAktif ? "active" : "")" href="@Url.Action("KurumVitrin", "Account")">Kurum sayfam</a>
+                            <a class="ogrenci-nav-link @(profilAktif ? "active" : "")" href="@Url.Action("KurumProfil", "Account")">Profil</a>
+                            <a class="ogrenci-nav-link ogrenci-nav-link-muted" href="@Url.Action("Logout", "Account")">Cikis yap</a>
+                        </nav>
+
+                        <div class="ogrenci-sidebar-card ogrenci-sidebar-note">
+                            <div class="ogrenci-sidebar-label">Hizli erisim</div>
+                            <div class="ogrenci-inline-actions">
+                                <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-primary btn-sm">Yeni kurs ekle</a>
+                                <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-outline-secondary btn-sm">Tum kurslar</a>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+
+                <div class="col-lg-7 col-xl-8">
+                    <section class="ogrenci-page-hero">
+                        <div class="ogrenci-page-hero-main">
+                            <span class="ogrenci-page-kicker">@pageKicker</span>
+                            <h1 class="ogrenci-page-title">@pageTitle</h1>
+                            <p class="ogrenci-page-description mb-0">@pageDescription</p>
+                        </div>
+                        <div class="ogrenci-page-hero-actions">
+                            @RenderSection("kurumPanelActions", required: false)
+                            @* KursOgrenciSohbet ortak gorunumu ogrenci bolumunu de tanimlar. *@
+                            @RenderSection("studentPanelActions", required: false)
+                        </div>
+                    </section>
+
+                    <div class="ogrenci-page-content">
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer-kursolog">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0 footer-brand">
+                    <a href="@Url.Action("Index", "Home")">
+                        <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" />
+                    </a>
+                    <p class="small mb-0">Kurum paneli ile kurs operasyonlarinizi tek noktadan yonetin.</p>
+                </div>
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h6>Kurum modulleri</h6>
+                    <ul>
+                        <li><a href="@Url.Action("KurumPanel", "Account")">Panel</a></li>
+                        <li><a href="@Url.Action("KurumKurslarim", "Account")">Kurs yonetimi</a></li>
+                        <li><a href="@Url.Action("KurumSatisOzeti", "Account")">Performans</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Kisayollar</h6>
+                    <ul>
+                        <li><a href="@Url.Action("KurumMesajlar", "Account")">Mesajlar</a></li>
+                        <li><a href="@Url.Action("KurumProfil", "Account")">Profil</a></li>
+                        <li><a href="@Url.Action("Logout", "Account")">Cikis yap</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                &copy; @DateTime.Now.Year Kursolog. Tum haklari saklidir.
+            </div>
+        </div>
+    </footer>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

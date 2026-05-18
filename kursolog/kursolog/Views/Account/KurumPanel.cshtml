@@ -1,0 +1,270 @@
+@model kursolog.Controllers.KurumPanelViewModel
+@{
+    ViewBag.Title = "Kurum Paneli";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Kurum paneli";
+    ViewBag.KurumPageDescription = "İlanlarınıza bagli kurslarin yayın durumu, satış performansı, favori ilgisi ve öğrenci mesajlarini tek merkezden izleyin.";
+    ViewBag.KurumPageKicker = "Genel bakis";
+    var ad = ViewBag.Ad as string ?? "";
+    var soyad = ViewBag.Soyad as string ?? "";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumBuyume", "Account")" class="btn btn-outline-secondary">Büyüme merkezi</a>
+    <a href="@Url.Action("KurumIlanlarim", "Account")" class="btn btn-outline-secondary">İlan yönetimi</a>
+    <a href="@Url.Action("KurumIlanEkle", "Account")" class="btn btn-primary">Yeni ilan</a>
+}
+
+<div class="ogrenci-stat-grid">
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Toplam kurs</span>
+        <p class="ogrenci-stat-value">@Model.ToplamKurs</p>
+        <p class="ogrenci-card-text mb-0">İlanlarınızla eslesen yayındaki kurs kayıtlari.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Toplam öğrenci</span>
+        <p class="ogrenci-stat-value">@Model.ToplamOgrenciSayisi</p>
+        <p class="ogrenci-card-text mb-0">Kurslariniza kayıtlı öğrenci sayisi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Toplam gelir</span>
+        <p class="ogrenci-stat-value">@Model.ToplamSatisGeliri.ToString("N0")</p>
+        <p class="ogrenci-card-text mb-0">Tamamlanan satışlardan elde edilen toplam tutar.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Favoriler</span>
+        <p class="ogrenci-stat-value">@(Model.FavoriTablosuHazir ? Model.ToplamFavoriSayisi.ToString() : "-")</p>
+        <p class="ogrenci-card-text mb-0">Kurslarınızın topladigi favori ilgisi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Yorumlar</span>
+        <p class="ogrenci-stat-value">@(Model.YorumTablosuHazir ? Model.ToplamYorumSayisi.ToString() : "-")</p>
+        <p class="ogrenci-card-text mb-0">Öğrencilerin bıraktığı yorum ve puanlar.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Okunmamis mesaj</span>
+        <p class="ogrenci-stat-value">@(Model.MesajTablosuHazir ? Model.OkunmamisMesajSayisi.ToString() : "-")</p>
+        <p class="ogrenci-card-text mb-0">Kuruma dönüş bekleyen öğrenci iletileri.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Hoş geldiniz</span>
+            <h2 class="ogrenci-card-title">@ad @soyad için kurum komuta merkezi</h2>
+            <p class="ogrenci-card-subtitle">İlan ve marketplace, vitrin reklamlari ile kurs operasyonlarini tek ekrandan takip edin; aşağıdan hızlı aksiyonlara gecebilirsiniz.</p>
+
+            <div class="ogrenci-action-grid">
+                <a href="@Url.Action("KurumBuyume", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Büyüme merkezi</span>
+                    <span class="ogrenci-action-text">Premium ılan, ana sayfa slider ve kurum sayfası vitrinine tek yerden gidin; paket ve reklam özetleri.</span>
+                </a>
+                <a href="@Url.Action("KurumIlanlarim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">İlan yönetimi</span>
+                    <span class="ogrenci-action-text">Tüm ilanlarınızı, taslaklari ve geçmişi tek listede acin; marketplace ve müzayede ayarlarini düzenleyin.</span>
+                </a>
+                <a href="@Url.Action("KurumMesajlar", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Mesaj merkezine git</span>
+                    <span class="ogrenci-action-text">Öğrencilerin dönüş bekleyen iletilerini hızlı sekilde filtreleyip yanıtlayın.</span>
+                </a>
+                <a href="@Url.Action("KurumSatisOzeti", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Performansı incele</span>
+                    <span class="ogrenci-action-text">Satış, favori, puan ve yorum trendlerini tek modülde gorun.</span>
+                </a>
+                <a href="@Url.Action("KurumProfil", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Profili güncelle</span>
+                    <span class="ogrenci-action-text">Kurum markanizi, logo ve iletişim bilgilerinizi tek ekranda düzenleyin.</span>
+                </a>
+                <a href="@Url.Action("KurumIlanEkle", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Yeni ilan ekle</span>
+                    <span class="ogrenci-action-text">Personelin izin verdigi ürünlerden yeni ılan acin.</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <span class="ogrenci-sidebar-label">Son yayınlar</span>
+                    <h2 class="ogrenci-card-title mb-1">İlanlarınıza bagli son kurslar</h2>
+                    <p class="ogrenci-card-subtitle mb-0">Yayın, onay, öğrenci ve etkilesim sinyalleri ile birlikte en guncel kayıtlar.</p>
+                </div>
+                <a href="@Url.Action("KurumIlanlarim", "Account")" class="btn btn-outline-secondary btn-sm">Tüm ilanlar</a>
+            </div>
+
+            @if (Model.SonKurslar == null || Model.SonKurslar.Count == 0)
+            {
+                <div class="ogrenci-empty-state">
+                    <h3 class="ogrenci-empty-title">Henüz ılan yok</h3>
+                    <p class="ogrenci-empty-text">İlk ılaninizi actiktan sonra burada son kurs kayıtlarini ve etkilesimi goreceksiniz.</p>
+                    <div class="ogrenci-inline-actions justify-content-center">
+                        <a href="@Url.Action("KurumIlanEkle", "Account")" class="btn btn-primary">İlk ilanı ekle</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ogrenci-course-grid">
+                    @foreach (var k in Model.SonKurslar)
+                    {
+                        <article class="ogrenci-course-card">
+                            @if (!string.IsNullOrWhiteSpace(k.KapakGorsel))
+                            {
+                                <img src="@AppPathHelper.ResolveUrl(Url, k.KapakGorsel)" class="ogrenci-course-image" alt="@k.Ad" />
+                            }
+                            else
+                            {
+                                <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                            }
+
+                            <div class="ogrenci-course-card-body">
+                                <div class="ogrenci-course-meta">
+                                    <span>@(k.Aktif ? "Yayinda" : "Kapali")</span>
+                                    <span>@(k.Online ? "Online" : "Orgun")</span>
+                                </div>
+                                <h3 class="ogrenci-card-title">@k.Ad</h3>
+                                <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(k.KisaAciklama) ? "Kisa aciklama eklenmedi." : k.KisaAciklama)</p>
+                                <div class="ogrenci-summary-list">
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Öğrenci</span>
+                                        <strong>@k.OgrenciSayisi</strong>
+                                    </div>
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Favori</span>
+                                        <strong>@k.FavoriSayisi</strong>
+                                    </div>
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Puan</span>
+                                        <strong>@(k.OrtalamaPuan.HasValue ? k.OrtalamaPuan.Value.ToString("0.0") : "-")</strong>
+                                    </div>
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Bekleyen soru</span>
+                                        <strong>@k.BekleyenSoruSayisi</strong>
+                                    </div>
+                                </div>
+                                <div class="ogrenci-course-actions mt-3">
+                                    <a href="@Url.Action("KurumKursDetay", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                    <a href="@Url.Action("KurumKursDuzenle", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a href="@Url.Action("KurumKursOgrencileri", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Öğrenciler</a>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Dikkat gerektirenler</span>
+            <h2 class="ogrenci-card-title">Oncelikli kurs / ılan sinyalleri</h2>
+            @if (Model.DikkatGerektirenKurslar.Count == 0)
+            {
+                <p class="ogrenci-card-text mb-0">Su anda acil aksiyon gerektiren bir sinyal gorunmuyor.</p>
+            }
+            else
+            {
+                <div class="ogrenci-summary-list">
+                    @foreach (var kurs in Model.DikkatGerektirenKurslar)
+                    {
+                        <div class="ogrenci-summary-card">
+                            <div class="ogrenci-summary-item">
+                                <div>
+                                    <strong>@kurs.Ad</strong><br />
+                                    <span class="ogrenci-meta-text">Bekleyen soru: @kurs.BekleyenSoruSayisi | Okunmamis mesaj: @kurs.OkunmamisMesajSayisi</span>
+                                </div>
+                                <a href="@Url.Action("KurumKursDetay", "Account", new { id = kurs.Id })" class="btn btn-sm btn-outline-primary">Ac</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Canli özet</span>
+            <h2 class="ogrenci-card-title">Bugunku gorunum</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Yayında kurs</span>
+                    <strong>@Model.YayindaKurs</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Onay bekleyen</span>
+                    <strong>@Model.BekleyenYayinTalebi</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Red sonuçlanan</span>
+                    <strong>@Model.SonDurumuRed</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Son 7 gun sipariş</span>
+                    <strong>@Model.SonYediGunSiparisSayisi</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Ortalama puan</span>
+                    <strong>@(Model.YorumTablosuHazir ? Model.OrtalamaPuan.ToString("0.0") : "-")</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Bekleyen soru</span>
+                    <strong>@Model.YanitBekleyenSoruSayisi</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Populer kurslar</span>
+            <h2 class="ogrenci-card-title">Favori ve etkilesim</h2>
+            @if (Model.PopulerKurslar.Count == 0)
+            {
+                <p class="ogrenci-card-text mb-0">Henüz populerlik verisi olusmadi.</p>
+            }
+            else
+            {
+                <div class="ogrenci-summary-list">
+                    @foreach (var kurs in Model.PopulerKurslar)
+                    {
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">@kurs.Ad</span>
+                            <strong>@kurs.FavoriSayisi fav</strong>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Son mesajlar</span>
+            <h2 class="ogrenci-card-title">Öğrenci iletişimi</h2>
+            @if (!Model.MesajTablosuHazir)
+            {
+                <p class="ogrenci-card-text mb-0">Mesaj tablosu henüz hazir degil.</p>
+            }
+            else if (Model.SonMesajlar.Count == 0)
+            {
+                <p class="ogrenci-card-text mb-0">Henüz mesajlasma kaydi yok.</p>
+            }
+            else
+            {
+                <div class="ogrenci-summary-list">
+                    @foreach (var mesaj in Model.SonMesajlar)
+                    {
+                        <div class="ogrenci-summary-card">
+                            <div class="ogrenci-summary-item">
+                                <div>
+                                    <strong>@mesaj.KursAd</strong><br />
+                                    <span class="ogrenci-meta-text">@mesaj.OgrenciAdSoyad</span>
+                                </div>
+                                <strong>@mesaj.Okunmamis</strong>
+                            </div>
+                            <p class="ogrenci-card-text mb-2">@(string.IsNullOrWhiteSpace(mesaj.SonMesajOzeti) ? "Son mesaj ozeti yok." : mesaj.SonMesajOzeti)</p>
+                            <a href="@Url.Action("KurumOgrenciSohbet", "Account", new { ogrenciId = mesaj.OgrenciId })" class="btn btn-sm btn-outline-primary">Konuşmayı aç</a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

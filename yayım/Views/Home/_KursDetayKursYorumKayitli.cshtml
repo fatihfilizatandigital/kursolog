@@ -1,0 +1,36 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (Model.KursaKayitli && Model.OturumOgrenciMi)
+{
+    var ortalamaPuan = Model.OrtalamaPuan.HasValue ? Model.OrtalamaPuan.Value.ToString("0.0") : "Henuz puan yok";
+    <h3 class="h5 mb-2">Kurs yorumlari</h3>
+    <p class="small text-muted">Yalnızca bu kursu satın alan öğrenciler yorum ve yildiz birakabilir. Genel puan: <strong>@ortalamaPuan</strong>@if (Model.DegerlendirmeSayisi > 0) {<text> (@Model.DegerlendirmeSayisi degerlendirme)</text>}</p>
+    <div class="vstack gap-2 mb-3">
+        @foreach (var y in Model.OgrenciYorumlari)
+        {
+            <div class="small border-bottom pb-2">
+                <strong>@y.Ad @(string.IsNullOrEmpty(y.Soyad) ? "" : y.Soyad.Substring(0, 1) + ".")</strong>
+                <span class="text-muted">★ @y.Puan · @y.Tarih.ToString("dd.MM.yyyy")</span>
+                <div>@y.Yorum</div>
+            </div>
+        }
+    </div>
+    <form method="post" action="@Url.Action("KursOgrenciYorumEkle", "Account")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="kursId" value="@Model.Id" />
+        <div class="mb-2">
+            <label class="form-label small fw-semibold" for="kursPuan">Yildiz puaniniz</label>
+            <select id="kursPuan" name="puan" class="form-select form-select-sm" required>
+                <option value="">Secin</option>
+                <option value="5">5 yildiz</option>
+                <option value="4">4 yildiz</option>
+                <option value="3">3 yildiz</option>
+                <option value="2">2 yildiz</option>
+                <option value="1">1 yildiz</option>
+            </select>
+        </div>
+        <div class="mb-2">
+            <textarea name="yorum" class="form-control" rows="2" maxlength="2000" placeholder="Kurs hakkında yorum yazın…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Yorum ve puan ekle</button>
+    </form>
+}

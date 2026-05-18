@@ -1,0 +1,28 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (Model.OturumOgrenciMi && Model.KendiKursSorularim.Count > 0)
+{
+    <h3 class="h6 text-muted">Sizin sorularınız (bu kurs)</h3>
+    <div class="vstack gap-2 mb-4">
+        @foreach (var ks in Model.KendiKursSorularim)
+        {
+            <div class="border-start border-3 @(ks.Yayinlandi ? "border-success" : "border-secondary") ps-3 small">
+                <div class="text-muted">
+                    @ks.SoruTarihi.ToString("dd.MM.yyyy HH:mm")
+                    @if (ks.Yayinlandi)
+                    { <span class="badge bg-success">Yayında</span> }
+                    else
+                    { <span class="badge bg-secondary">Özel</span> }
+                </div>
+                <div>@ks.Soru</div>
+                @if (!string.IsNullOrEmpty(ks.Cevap))
+                {
+                    <div class="mt-1"><strong>Kurum:</strong> @ks.Cevap</div>
+                }
+                else
+                {
+                    <div class="text-muted mt-1">Cevap bekleniyor.</div>
+                }
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,99 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@{
+    ViewBag.Title = "Kurum profili";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Profil";
+    ViewBag.KurumPageDescription = "Kurum markanizi, iletisim bilgilerinizi ve hesap guvenliginizi tek ekrandan yonetin.";
+    ViewBag.KurumPageKicker = "Marka ve guvenlik";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+}
+
+<div class="row g-4">
+    @if (TempData["KurumProfilMesaj"] != null)
+    {
+        <div class="alert alert-info">@TempData["KurumProfilMesaj"]</div>
+    }
+
+    @if (!Model.LogoKolonuHazir)
+    {
+        <div class="alert alert-warning small mb-3">
+            Logo yüklemek için veritabanında <code>App_Data/005_Kurum_LogoUrl.sql</code> betiğini çalıştırın.
+        </div>
+    }
+
+        <div class="col-lg-7">
+            <div class="ogrenci-panel-card">
+                <span class="ogrenci-sidebar-label">Kurum bilgileri</span>
+                <h2 class="ogrenci-card-title">Marka ve iletisim alani</h2>
+                    @using (Html.BeginForm("KurumProfil", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label" for="ad">Kurum adı <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="ad" name="ad" value="@Model.Ad" required maxlength="200" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="vergiNo">Vergi no</label>
+                            <input type="text" class="form-control" id="vergiNo" name="vergiNo" value="@Model.VergiNo" maxlength="20" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="email">E-posta (giriş) <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" value="@Model.Email" required maxlength="256" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="telefon">Telefon</label>
+                            <input type="text" class="form-control" id="telefon" name="telefon" value="@Model.Telefon" maxlength="30" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="adres">Adres</label>
+                            @Html.TextArea("adres", Model.Adres ?? "", new { @class = "form-control", rows = "2", maxlength = "500" })
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="aciklama">Kurum hakkında</label>
+                            @Html.TextArea("aciklama", Model.Aciklama ?? "", new { @class = "form-control", rows = "3" })
+                        </div>
+                        @Html.Partial("_KurumProfilLogo", Model)
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="ogrenci-summary-stack">
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Guvenlik</span>
+                    <h2 class="ogrenci-card-title">Sifre degistir</h2>
+                    @using (Html.BeginForm("KurumSifreDegistir", "Account", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label" for="mevcutSifre">Mevcut şifre</label>
+                            <input type="password" class="form-control" id="mevcutSifre" name="mevcutSifre" required autocomplete="current-password" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="yeniSifre">Yeni şifre (en az 6 karakter)</label>
+                            <input type="password" class="form-control" id="yeniSifre" name="yeniSifre" required minlength="6" autocomplete="new-password" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="yeniSifreTekrar">Yeni şifre tekrar</label>
+                            <input type="password" class="form-control" id="yeniSifreTekrar" name="yeniSifreTekrar" required minlength="6" autocomplete="new-password" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary">Şifreyi güncelle</button>
+                    }
+                </div>
+
+                <div class="ogrenci-summary-card">
+                    <span class="ogrenci-sidebar-label">Profil rehberi</span>
+                    <h2 class="ogrenci-card-title">Kurumsal guven olusturun</h2>
+                    <ul class="ogrenci-list mb-0">
+                        <li>Logo, aciklama ve iletisim alanlarini guncel tutarak ogrencilerin guvenini guclendirin.</li>
+                        <li>Telefon ve e-posta bilgileriniz mesajlasma disindaki iletisim kanallari icin de gorunur referans olur.</li>
+                        <li>Kurum aciklamasinda egitim yaklasiminizi ve guclu yonlerinizi net yazin.</li>
+                        <li>Herkese acik kurum sayfaniza galeri ve uzun tanitim icin <a href="@Url.Action("KurumVitrin", "Account")">Kurum sayfam</a> bolumunu kullanin.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,14 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (Model.YayindakiKursSorular.Count > 0)
+{
+    <h3 class="h6 text-muted">Yayında olan sorular</h3>
+    <div class="vstack gap-2 mb-4">
+        @foreach (var sc in Model.YayindakiKursSorular)
+        {
+            <div class="border rounded p-3 small">
+                <strong>S:</strong> @sc.Soru<br />
+                <strong class="text-primary">C:</strong> @sc.Cevap
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,111 @@
+@model kursolog.Controllers.OgrenciKuponlarimViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kuponlarim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Kuponlarim";
+    ViewBag.StudentPageDescription = "Aktif kuponlariniz, panele ekleyebileceginiz kampanyalar ve kod ile kupon ekleme.";
+}
+
+@if (TempData["KuponlarimMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KuponlarimMesaj"]</div>
+}
+
+@if (!Model.TabloHazir)
+{
+    <div class="alert alert-warning">Kupon modulu aktif degil.</div>
+}
+else
+{
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Kod ile ekle</span>
+            <h2 class="ogrenci-card-title">Bilinen bir kupon kodun var mi?</h2>
+            <p class="ogrenci-card-text">Promosyon kodunu yaz, panelindeki kuponlara ekle. Sepet sayfasinda tek tikla uygulanir.</p>
+            <form method="post" action="@Url.Action("KuponPanelEkle", "Account")" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="text" name="kod" class="form-control" placeholder="KUPON-KODU" required maxlength="40" />
+                <button type="submit" class="btn btn-primary">Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Aktif kuponlarim</span>
+            <h2 class="ogrenci-card-title">@Model.Aktif.Count kupon</h2>
+            @if (Model.Aktif.Count == 0)
+            {
+                <p class="text-muted mb-0">Henuz panelinde aktif kuponun yok.</p>
+            }
+            else
+            {
+                <div class="ogrenci-question-list">
+                    @foreach (var k in Model.Aktif)
+                    {
+                        <div class="ogrenci-question-card">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <code>@k.Kod</code>
+                                        <span class="badge bg-primary">@k.IndirimMetni</span>
+                                    </div>
+                                    <strong>@k.Ad</strong>
+                                    @if (!string.IsNullOrWhiteSpace(k.Aciklama))
+                                    {
+                                        <p class="mb-1 small text-muted">@k.Aciklama</p>
+                                    }
+                                    <p class="small text-muted mb-1">Kapsam: @k.KapsamOzeti</p>
+                                    @if (k.BitisUtc.HasValue)
+                                    {
+                                        <p class="small text-muted mb-0">Son kullanma: @k.BitisUtc.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+                                    }
+                                </div>
+                                <form method="post" action="@Url.Action("KuponPanelKaldir", "Account", new { id = k.Id })">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Kaldir</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (Model.AktiveEdilebilir.Count > 0)
+        {
+            <div class="ogrenci-summary-card mt-3">
+                <span class="ogrenci-sidebar-label">Aktive edilebilir kuponlar</span>
+                <h2 class="ogrenci-card-title">Panelinize ekleyebileceginiz kampanyalar</h2>
+                <div class="ogrenci-question-list">
+                    @foreach (var k in Model.AktiveEdilebilir)
+                    {
+                        <div class="ogrenci-question-card">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <code>@k.Kod</code>
+                                        <span class="badge bg-success">@k.IndirimMetni</span>
+                                    </div>
+                                    <strong>@k.Ad</strong>
+                                    @if (!string.IsNullOrWhiteSpace(k.Aciklama))
+                                    {
+                                        <p class="mb-1 small text-muted">@k.Aciklama</p>
+                                    }
+                                    <p class="small text-muted mb-0">Kapsam: @k.KapsamOzeti</p>
+                                </div>
+                                <form method="post" action="@Url.Action("KuponPanelEkle", "Account", new { id = k.Id })">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-primary">Aktif et</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+}

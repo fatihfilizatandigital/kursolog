@@ -1,0 +1,306 @@
+@{
+    ViewBag.Title = "Giriş Yap";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="login-page">
+    <div class="login-container">
+        <a href="@Url.Action("Index", "Home")" class="login-logo">
+            <img src="@Url.Content("~/Content/img/logo.png")" alt="Kursolog" />
+        </a>
+
+        <div class="login-card">
+            @if (TempData["LoginHata"] != null)
+            {
+                <div class="alert alert-danger mb-3" role="alert">@TempData["LoginHata"]</div>
+            }
+            @if (TempData["KayitHata"] != null)
+            {
+                <div class="alert alert-danger mb-3" role="alert">@TempData["KayitHata"]</div>
+            }
+            @if (TempData["KurumHata"] != null)
+            {
+                <div class="alert alert-danger mb-3" role="alert">@TempData["KurumHata"]</div>
+            }
+            @if (TempData["SifremiUnuttumMesaj"] != null)
+            {
+                <div class="alert alert-info mb-3" role="alert">@TempData["SifremiUnuttumMesaj"]</div>
+            }
+            <h1 class="login-title" id="loginCardTitle">Giriş Yap</h1>
+            <p class="login-subtitle" id="loginCardSubtitle">Hesabınıza erişmek için bilgilerinizi girin.</p>
+
+            <!-- Giriş paneli (varsayılan: Öğrenci) -->
+            <div class="login-panel" id="panel-giris">
+                <!-- Öğrenci / Kurum ikili buton (fotoğraftaki gibi) -->
+                <div class="login-dual-tabs mb-3" role="tablist">
+                    <button type="button" class="login-dual-tab active" id="btnOgrenci" data-mode="ogrenci" aria-pressed="true">Öğrenci</button>
+                    <button type="button" class="login-dual-tab" id="btnKurum" data-mode="kurum" aria-pressed="false">Kurum</button>
+                </div>
+
+                <div id="form-ogrenci">
+                    @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { @class = "login-form" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="girisTipi" value="ogrenci" />
+                        <div class="mb-3">
+                            <label for="epostaVeyaTelefon" class="form-label">E-posta veya Telefon</label>
+                            <div class="input-icon-wrap">
+                                <span class="input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                                <input type="text" id="epostaVeyaTelefon" name="epostaVeyaTelefon" class="form-control" placeholder="ornek@eposta.com veya 05XX XXX XX XX" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="sifre" class="form-label">Şifre</label>
+                                <a href="@Url.Action("SifremiUnuttum", "Account")" class="login-link-small">Şifremi unuttum</a>
+                            </div>
+                            <div class="input-icon-wrap">
+                                <span class="input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                                <input type="password" id="sifre" name="sifre" class="form-control" placeholder="Şifreniz" required />
+                                <button type="button" class="input-icon-right btn-password-toggle" data-target="sifre" aria-label="Şifreyi göster/gizle">
+                                    <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-off d-none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                                </div>
+                            </div>
+                        <button type="submit" class="btn btn-login w-100"><span class="btn-login-icon">→</span> Giriş Yap</button>
+                    }
+                </div>
+
+                <div id="form-kurum" class="d-none">
+                    @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { @class = "login-form" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="girisTipi" value="kurum" />
+                        <div class="mb-3">
+                            <label for="epostaVeyaTelefonKurum" class="form-label">E-posta Adresi</label>
+                            <div class="input-icon-wrap">
+                                <span class="input-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                        <polyline points="22,6 12,13 2,6"/>
+                                    </svg>
+                                </span>
+                                <input type="email" id="epostaVeyaTelefonKurum" name="epostaVeyaTelefon" class="form-control" placeholder="ornek@eposta.com" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sifreKurum" class="form-label">Şifre</label>
+                            <div class="input-icon-wrap">
+                                <span class="input-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                    </svg>
+                                </span>
+                                <input type="password" id="sifreKurum" name="sifre" class="form-control" placeholder="Şifreniz" required />
+                                <button type="button" class="input-icon-right btn-password-toggle" data-target="sifreKurum" aria-label="Şifreyi göster/gizle">
+                                    <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="icon-eye-off d-none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                                        <line x1="1" y1="1" x2="23" y2="23"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-login w-100"><span class="btn-login-icon">→</span> Giriş Yap</button>
+                    }
+                </div>
+
+                <!-- Öğrenci girişinde: Kayıt Ol -->
+                <p class="login-footer-text mt-4" id="footer-ogrenci">
+                    Hesabın yok mu? <a href="#" class="login-link" id="linkKayitOl">Kayıt Ol</a>
+                </p>
+                <!-- Kurum girişinde: Kurum başvurusu -->
+                <p class="login-footer-text mt-4 d-none" id="footer-kurum">
+                    Kurum musunuz? <a href="#" class="login-link" id="linkKurumBasvuru">Kurum başvurusu yapın</a>
+                </p>
+            </div>
+
+            <!-- Kayıt paneli -->
+            <div class="login-panel d-none" id="panel-kayit">
+                @using (Html.BeginForm("Register", "Account", FormMethod.Post, new { @class = "login-form" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="ad" class="form-label">Ad</label>
+                        <input type="text" id="ad" name="ad" class="form-control" placeholder="Adınız" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="soyad" class="form-label">Soyad</label>
+                        <input type="text" id="soyad" name="soyad" class="form-control" placeholder="Soyadınız" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="eposta" class="form-label">E-posta</label>
+                        <input type="email" id="eposta" name="eposta" class="form-control" placeholder="ornek@eposta.com" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="telefon" class="form-label">Telefon</label>
+                        <input type="tel" id="telefon" name="telefon" class="form-control" placeholder="05XX XXX XX XX" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="sifreKayit" class="form-label">Şifre</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                            <input type="password" id="sifreKayit" name="sifre" class="form-control" placeholder="En az 6 karakter" required minlength="6" />
+                            <button type="button" class="input-icon-right btn-password-toggle" data-target="sifreKayit" aria-label="Şifreyi göster/gizle">
+                                <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="icon-eye-off d-none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                            </div>
+                        </div>
+                    <button type="submit" class="btn btn-login w-100">Kayıt Ol</button>
+                }
+                <p class="login-footer-text mt-4">
+                    Zaten hesabın var mı? <a href="#" class="login-link" id="linkGirisYap">Giriş Yap</a>
+                </p>
+            </div>
+
+            <!-- Kurum Başvuru paneli -->
+            <div class="login-panel d-none" id="panel-kurum">
+                @using (Html.BeginForm("KurumBasvuru", "Account", FormMethod.Post, new { @class = "login-form" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="kurumAdi" class="form-label">Kurum Adı</label>
+                        <input type="text" id="kurumAdi" name="kurumAdi" class="form-control" placeholder="Kurum veya şirket adı" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="vergiNo" class="form-label">Vergi No</label>
+                        <input type="text" id="vergiNo" name="vergiNo" class="form-control" placeholder="Vergi numarası" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="kurumEposta" class="form-label">E-posta</label>
+                        <input type="email" id="kurumEposta" name="eposta" class="form-control" placeholder="iletisim@kurum.com" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="kurumTelefon" class="form-label">Telefon</label>
+                        <input type="tel" id="kurumTelefon" name="telefon" class="form-control" placeholder="05XX XXX XX XX" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="kurumSifre" class="form-label">Şifre</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                            <input type="password" id="kurumSifre" name="sifre" class="form-control" placeholder="En az 6 karakter" required minlength="6" />
+                            <button type="button" class="input-icon-right btn-password-toggle" data-target="kurumSifre" aria-label="Şifreyi göster/gizle">
+                                <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="icon-eye-off d-none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                            </div>
+                        </div>
+                    <div class="mb-3">
+                        <label for="adres" class="form-label">Adres</label>
+                        <input type="text" id="adres" name="adres" class="form-control" placeholder="Adres" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="aciklama" class="form-label">Açıklama</label>
+                        <textarea id="aciklama" name="aciklama" class="form-control" rows="3" placeholder="Kurum hakkında kısa bilgi"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-login w-100">Başvuru Gönder</button>
+                }
+                <p class="login-footer-text mt-4">
+                    <a href="#" class="login-link" id="linkGirisDon">← Girişe dön</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+(function () {
+    var panelGiris = document.getElementById('panel-giris');
+    var panelKayit = document.getElementById('panel-kayit');
+    var panelKurum = document.getElementById('panel-kurum');
+    var formOgrenci = document.getElementById('form-ogrenci');
+    var formKurum = document.getElementById('form-kurum');
+    var btnOgrenci = document.getElementById('btnOgrenci');
+    var btnKurum = document.getElementById('btnKurum');
+    var footerOgrenci = document.getElementById('footer-ogrenci');
+    var footerKurum = document.getElementById('footer-kurum');
+    var titleEl = document.getElementById('loginCardTitle');
+    var subtitleEl = document.getElementById('loginCardSubtitle');
+
+    function showPanel(panel) {
+        if (panelGiris) panelGiris.classList.add('d-none');
+        if (panelKayit) panelKayit.classList.add('d-none');
+        if (panelKurum) panelKurum.classList.add('d-none');
+        if (panel) panel.classList.remove('d-none');
+    }
+
+    function setTitle(title, subtitle) {
+        if (titleEl) titleEl.textContent = title;
+        if (subtitleEl) subtitleEl.textContent = subtitle;
+    }
+
+    document.getElementById('linkKayitOl')?.addEventListener('click', function (e) {
+        e.preventDefault();
+        showPanel(panelKayit);
+        setTitle('Kayıt Ol', 'Öğrenci hesabı oluşturun.');
+    });
+
+    document.getElementById('linkGirisYap')?.addEventListener('click', function (e) {
+        e.preventDefault();
+        showPanel(panelGiris);
+        setTitle('Giriş Yap', 'Hesabınıza erişmek için bilgilerinizi girin.');
+        setGirisMode('ogrenci');
+    });
+
+    document.getElementById('linkKurumBasvuru')?.addEventListener('click', function (e) {
+        e.preventDefault();
+        showPanel(panelKurum);
+        setTitle('Kurum Başvurusu', 'Kurum olarak platforma başvurun.');
+    });
+
+    document.getElementById('linkGirisDon')?.addEventListener('click', function (e) {
+        e.preventDefault();
+        showPanel(panelGiris);
+        setTitle('Giriş Yap', 'Hesabınıza erişmek için bilgilerinizi girin.');
+        setGirisMode('ogrenci');
+    });
+
+    function setGirisMode(mode) {
+        var isOgrenci = mode === 'ogrenci';
+        if (formOgrenci) formOgrenci.classList.toggle('d-none', !isOgrenci);
+        if (formKurum) formKurum.classList.toggle('d-none', isOgrenci);
+        if (footerOgrenci) footerOgrenci.classList.toggle('d-none', !isOgrenci);
+        if (footerKurum) footerKurum.classList.toggle('d-none', isOgrenci);
+        if (btnOgrenci) {
+            btnOgrenci.classList.toggle('active', isOgrenci);
+            btnOgrenci.setAttribute('aria-pressed', isOgrenci ? 'true' : 'false');
+        }
+        if (btnKurum) {
+            btnKurum.classList.toggle('active', !isOgrenci);
+            btnKurum.setAttribute('aria-pressed', !isOgrenci ? 'true' : 'false');
+        }
+    }
+
+    btnOgrenci?.addEventListener('click', function () { setGirisMode('ogrenci'); });
+    btnKurum?.addEventListener('click', function () { setGirisMode('kurum'); });
+
+    document.querySelectorAll('.btn-password-toggle').forEach(function (toggle) {
+        var targetId = toggle.getAttribute('data-target');
+        var input = targetId ? document.getElementById(targetId) : null;
+        if (!input) return;
+        toggle.addEventListener('click', function () {
+            var type = input.getAttribute('type');
+            var show = type === 'password';
+            input.setAttribute('type', show ? 'text' : 'password');
+            var eye = toggle.querySelector('.icon-eye');
+            var eyeOff = toggle.querySelector('.icon-eye-off');
+            if (eye) eye.classList.toggle('d-none', !show);
+            if (eyeOff) eyeOff.classList.toggle('d-none', show);
+        });
+    });
+
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'kayit') {
+        showPanel(panelKayit);
+        setTitle('Kayıt Ol', 'Öğrenci hesabı oluşturun.');
+    } else if (params.get('tab') === 'kurum') {
+        showPanel(panelKurum);
+        setTitle('Kurum Başvurusu', 'Kurum olarak platforma başvurun.');
+    }
+})();
+</script>
+}

@@ -1,0 +1,227 @@
+@model kursolog.Controllers.PersonelDetayViewModel
+@{
+    ViewBag.Title = "Personel Detay";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => Array.Exists(yetkiler, x => string.Equals(x, kod, StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Hesap tipi</div>
+            <div class="summary-card-value">@(Model.Personel.Rol >= 3 ? "Admin" : "Personel")</div>
+            <div class="summary-card-note">Temel hesap seviyesi.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Atanmış rol</div>
+            <div class="summary-card-value">@Model.AtanmisRoller.Count</div>
+            <div class="summary-card-note">Discord benzeri ek yetki katmanları.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Efektif yetki</div>
+            <div class="summary-card-value">@Model.EfektifYetkiSayisi</div>
+            <div class="summary-card-note">Tüm rollerin birleşiminden gelen toplam izin.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Son giriş</div>
+            <div class="summary-card-value" style="font-size:1.05rem;">@(Model.Personel.SonGirisTarihi.HasValue ? Model.Personel.SonGirisTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "Yok")</div>
+            <div class="summary-card-note">Kayıt tarihi: @Model.Personel.KayitTarihi.ToString("dd.MM.yyyy")</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Hesap durumu</div>
+            <div class="summary-card-value">@(Model.Personel.Aktif ? "Aktif" : "Pasif")</div>
+            <div class="summary-card-note">@Model.Personel.Email</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Üst yönetici</div>
+            <div class="summary-card-value" style="font-size:1.05rem;">@(string.IsNullOrWhiteSpace(Model.Personel.UstAdSoyad) ? "—" : Model.Personel.UstAdSoyad)</div>
+            <div class="summary-card-note">Hiyerarşi kapsamı bu ilişkiye göre hesaplanır.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card modüle-card mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-1">@Model.Personel.Ad @Model.Personel.Soyad</h2>
+                    <p class="text-muted small mb-3">@Model.Personel.Email</p>
+                    <div class="mb-3">
+                        <span class="soft-badge @(Model.Personel.Rol >= 3 ? "soft-badge-purple" : "soft-badge-gray")">@(Model.Personel.Rol >= 3 ? "Admin hesabı" : "Personel hesabı")</span>
+                        <span class="soft-badge @(Model.Personel.Aktif ? "soft-badge-green" : "soft-badge-red")">@(Model.Personel.Aktif ? "Aktif" : "Pasif")</span>
+                    </div>
+                    @if (hasYetki("personeller.yonet") && Model.PersonelUzerindeYonetim)
+                    {
+                        using (Html.BeginForm("PersonelDurumGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Personel.Id" />
+                            <input type="hidden" name="aktif" value="@(!Model.Personel.Aktif ? "true" : "false")" />
+                            <button class="btn btn-outline-primary btn-sm w-100 mb-2" type="submit">@(Model.Personel.Aktif ? "Hesabı Pasife Al" : "Hesabı Aktifleştir")</button>
+                        }
+                    }
+                    <hr />
+                    <h3 class="h6">Sifre sifirla</h3>
+                    <p class="small text-muted">Sifirlama sonrasi personel bir sonraki girisinde kendi sifresini belirlemek zorundadir.</p>
+                    @if (!Model.PersonelSifreSifirlayabilir)
+                    {
+                        <div class="empty-state">Bu personelin sifresini sifirlamak icin <code>personeller.sifre.yonet</code> yetkisi ve hiyerarsi kapsami gerekir.</div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("PersonelSifreSifirla", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Personel.Id" />
+                            <div class="mb-2">
+                                <label class="form-label small">Yeni şifre</label>
+                                <input class="form-control" type="password" name="yeniSifre" required minlength="6" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Yeni şifre tekrar</label>
+                                <input class="form-control" type="password" name="yeniSifreTekrar" required minlength="6" />
+                            </div>
+                            <button class="btn btn-primary btn-sm w-100" type="submit">Şifreyi Güncelle</button>
+                        }
+                    }
+                    @if (hasYetki("personeller.yonet") && Model.UstYoneticiSecenekleri.Count > 0)
+                    {
+                        <hr />
+                        <h3 class="h6">Üst yönetici</h3>
+                        <p class="small text-muted mb-2">Tam yetkili hesaplar hiyerarşiyi buradan güncelleyebilir.</p>
+                        using (Html.BeginForm("PersonelUstGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Personel.Id" />
+                            <div class="mb-2">
+                                <label class="form-label small">Bağlı olduğu yönetici</label>
+                                @Html.DropDownList("ustKullaniciId", Model.UstYoneticiSecenekleri, new { @class = "form-select" })
+                            </div>
+                            <button class="btn btn-outline-primary btn-sm w-100" type="submit">Üst yöneticiyi Kaydet</button>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Yeni Rol Ata</h2>
+                    <p class="small text-muted mb-0">Aynı personele birden fazla rol atayarak efektif yetkiyi birleştirin.</p>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("personeller.rol.yonet") || !Model.PersonelUzerindeYonetim)
+                    {
+                        <div class="empty-state">Bu hesabın rol atama yetkisi yok veya bu personel sizin kapsamınızda değil.</div>
+                    }
+                    else if (Model.KalanRoller.Count == 0)
+                    {
+                        <div class="empty-state">Atanabilecek ek rol kalmadı.</div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("PersonelRolEkle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kullaniciId" value="@Model.Personel.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small">Rol</label>
+                                <select class="form-select" name="rolId">
+                                    @foreach (var rol in Model.KalanRoller)
+                                    {
+                                        <option value="@rol.Id">@rol.Ad</option>
+                                    }
+                                </select>
+                            </div>
+                            <button class="btn btn-primary btn-sm w-100" type="submit">Rol Ata</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card modüle-card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Atanmış Roller</h2>
+                    <p class="small text-muted mb-0">Her rolün açıklaması, yetki yoğunluğu ve atama tarihi görünür.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.AtanmisRoller.Count == 0)
+                    {
+                        <div class="empty-state">Bu personele henüz rol atanmamış.</div>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            @foreach (var rol in Model.AtanmisRoller)
+                            {
+                                <div class="col-md-6">
+                                    <div class="border rounded-4 p-3 h-100">
+                                        <div class="d-flex justify-content-between gap-2 align-items-start mb-2">
+                                            <div>
+                                                <strong>@rol.Ad</strong>
+                                                <div class="small text-muted">@rol.Kod</div>
+                                            </div>
+                                            <span class="soft-badge @(rol.SistemSablonu ? "soft-badge-purple" : "soft-badge-gray")">@(rol.SistemSablonu ? "Sistem rolü" : "Özel rol")</span>
+                                        </div>
+                                        <p class="small mb-2">@(string.IsNullOrWhiteSpace(rol.Aciklama) ? "Açıklama girilmemiş." : rol.Aciklama)</p>
+                                        <div class="small text-muted mb-1">Atama: @(rol.AtamaTarihi.HasValue ? rol.AtamaTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "-")</div>
+                                        <div class="small text-muted mb-3">Bu rol ekranda düzenlenebilir: <a href="@Url.Action("RolDetay", "Personel", new { id = rol.Id })">Rol detayını aç</a></div>
+                                        @if (hasYetki("personeller.rol.yonet") && Model.PersonelUzerindeYonetim && rol.KaldirilabilirMi)
+                                        {
+                                            using (Html.BeginForm("PersonelRolKaldir", "Personel", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="kullaniciId" value="@Model.Personel.Id" />
+                                                <input type="hidden" name="rolId" value="@rol.Id" />
+                                                <button class="btn btn-outline-danger btn-sm" type="submit">Rolü Kaldır</button>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Efektif Yetki Özeti</h2>
+                    <p class="small text-muted mb-0">Bu personelin sayfa bazında neden erişim aldığını tüm rollerin birleşimi üzerinden görün.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.EfektifYetkiOzeti.Count == 0)
+                    {
+                        <div class="empty-state">Bu personelin henüz aktif bir izin birleşimi yok.</div>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            @foreach (var modul in Model.EfektifYetkiOzeti)
+                            {
+                                <div class="col-md-6">
+                                    <div class="border rounded-4 p-3 h-100">
+                                        <div class="fw-semibold mb-2">@modul.ModulAd</div>
+                                        @foreach (var yetki in modul.Yetkiler)
+                                        {
+                                            <span class="soft-badge soft-badge-green mb-1">@yetki</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

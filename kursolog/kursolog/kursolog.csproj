@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>
+    </ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{702A24CF-348B-4BE2-AF3C-0CF5F9DD7143}</ProjectGuid>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>kursolog</RootNamespace>
+    <AssemblyName>kursolog</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <MvcBuildViews>false</MvcBuildViews>
+    <UseIISExpress>true</UseIISExpress>
+    <Use64BitIISExpress />
+    <IISExpressSSLPort>44395</IISExpressSSLPort>
+    <IISExpressAnonymousAuthentication />
+    <IISExpressWindowsAuthentication />
+    <IISExpressUseClassicPipelineMode />
+    <UseGlobalApplicationHostFile />
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.DynamicData" />
+    <Reference Include="System.Web.Entity" />
+    <Reference Include="System.Web.ApplicationServices" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Web.Abstractions" />
+    <Reference Include="System.Web.Routing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Web.Services" />
+    <Reference Include="System.EnterpriseServices" />
+    <Reference Include="Microsoft.Web.Infrastructure, Version=2.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.Web.Infrastructure.2.0.0\lib\net40\Microsoft.Web.Infrastructure.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.AspNet.SignalR.Core, Version=2.4.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.SignalR.Core.2.4.3\lib\net45\Microsoft.AspNet.SignalR.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.AspNet.SignalR.SystemWeb, Version=2.4.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.AspNet.SignalR.SystemWeb.2.4.3\lib\net45\Microsoft.AspNet.SignalR.SystemWeb.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Owin, Version=4.2.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.4.2.3\lib\net45\Microsoft.Owin.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Host.SystemWeb, Version=4.2.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Host.SystemWeb.4.2.3\lib\net45\Microsoft.Owin.Host.SystemWeb.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Security, Version=4.2.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Owin.Security.4.2.3\lib\net45\Microsoft.Owin.Security.dll</HintPath>
+    </Reference>
+    <Reference Include="Owin">
+      <HintPath>..\packages\Owin.1.0\lib\net40\Owin.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Net.Http">
+    </Reference>
+    <Reference Include="System.Net.Http.WebRequest">
+    </Reference>
+    <Reference Include="System.Web.Helpers, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.9\lib\net45\System.Web.Helpers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Mvc, Version=5.2.9.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.Mvc.5.2.9\lib\net45\System.Web.Mvc.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Optimization">
+      <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.Razor.3.2.9\lib\net45\System.Web.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.9\lib\net45\System.Web.WebPages.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages.Deployment, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.9\lib\net45\System.Web.WebPages.Deployment.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.WebPages.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.9\lib\net45\System.Web.WebPages.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="WebGrease">
+      <Private>True</Private>
+      <HintPath>..\packages\WebGrease.1.6.0\lib\WebGrease.dll</HintPath>
+    </Reference>
+    <Reference Include="Antlr3.Runtime">
+      <Private>True</Private>
+      <HintPath>..\packages\Antlr.3.5.0.2\lib\Antlr3.Runtime.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform">
+      <HintPath>..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\lib\net45\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App_Start\BundleConfig.cs" />
+    <Compile Include="App_Start\FilterConfig.cs" />
+    <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Controllers\AuctionController.cs" />
+    <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\PersonelController.cs" />
+    <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Attributes\AuthorizeKurumAttribute.cs" />
+    <Compile Include="Attributes\RequireYetkiAttribute.cs" />
+    <Compile Include="Helpers\YetkiKodlari.cs" />
+    <Compile Include="Helpers\PersonelIzinKatalogu.cs" />
+    <Compile Include="Helpers\PersonelSifreHelper.cs" />
+    <Compile Include="Helpers\PersonelHiyerarsiHelper.cs" />
+    <Compile Include="Helpers\PersonelRbacService.cs" />
+    <Compile Include="Helpers\AppPathHelper.cs" />
+    <Compile Include="Helpers\AuctionHelper.cs" />
+    <Compile Include="Helpers\AuctionRepository.cs" />
+    <Compile Include="Helpers\MarketplaceCheckoutHelper.cs" />
+    <Compile Include="Helpers\VitrinKampanyaHelper.cs" />
+    <Compile Include="Helpers\IlanYayinEkstraHelper.cs" />
+    <Compile Include="Helpers\IlanSureKontenjanHelper.cs" />
+    <Compile Include="Helpers\KursDetaySocialLoader.cs" />
+    <Compile Include="Helpers\KurumDegerlendirmeHelper.cs" />
+    <Compile Include="Helpers\DestekTalepMesajHelper.cs" />
+    <Compile Include="Helpers\DestekTalepLinkHelper.cs" />
+    <Compile Include="Helpers\KurumBakiyeHelper.cs" />
+    <Compile Include="Helpers\KurumBakiyeLayoutHelper.cs" />
+    <Compile Include="Helpers\IlanReklamOzellikHelper.cs" />
+    <Compile Include="Helpers\KuponHelper.cs" />
+    <Compile Include="Helpers\KurumProfilDetayHelper.cs" />
+    <Compile Include="Helpers\IlanOnayHelper.cs" />
+    <Compile Include="Helpers\KurumSlugHelper.cs" />
+    <Compile Include="Helpers\KursSlugHelper.cs" />
+    <Compile Include="Helpers\PersonelSayfalamaHelper.cs" />
+    <Compile Include="Helpers\HeaderMenuDataHelper.cs" />
+    <Compile Include="Helpers\SifreHelper.cs" />
+    <Compile Include="Hubs\AuctionHub.cs" />
+    <Compile Include="Models\KategoriItem.cs" />
+    <Compile Include="Models\AuctionModels.cs" />
+    <Compile Include="Models\HeaderUserMenuViewModel.cs" />
+    <Compile Include="Startup.cs" />
+    <Compile Include="Global.asax.cs">
+      <DependentUpon>Global.asax</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\bootstrap-grid.css" />
+    <Content Include="Content\bootstrap-grid.min.css" />
+    <Content Include="Content\bootstrap-grid.rtl.css" />
+    <Content Include="Content\bootstrap-grid.rtl.min.css" />
+    <Content Include="Content\bootstrap-reboot.css" />
+    <Content Include="Content\bootstrap-reboot.min.css" />
+    <Content Include="Content\bootstrap-reboot.rtl.css" />
+    <Content Include="Content\bootstrap-reboot.rtl.min.css" />
+    <Content Include="Content\bootstrap-utilities.css" />
+    <Content Include="Content\bootstrap-utilities.min.css" />
+    <Content Include="Content\bootstrap-utilities.rtl.css" />
+    <Content Include="Content\bootstrap-utilities.rtl.min.css" />
+    <Content Include="Content\bootstrap.css" />
+    <Content Include="Content\bootstrap.min.css" />
+    <Content Include="Content\bootstrap.rtl.css" />
+    <Content Include="Content\bootstrap.rtl.min.css" />
+    <Content Include="Global.asax" />
+    <Content Include="Content\Site.css" />
+    <Content Include="Content\img\logo.png" />
+    <Content Include="Scripts\bootstrap.bundle.js" />
+    <Content Include="Scripts\bootstrap.bundle.min.js" />
+    <Content Include="Scripts\bootstrap.esm.js" />
+    <Content Include="Scripts\bootstrap.esm.min.js" />
+    <Content Include="Scripts\bootstrap.js" />
+    <Content Include="Scripts\bootstrap.min.js" />
+    <Content Include="Scripts\header-user-dropdown.js" />
+    <Content Include="Scripts\header-konum.js" />
+    <None Include="Scripts\jquery-3.7.0.intellisense.js" />
+    <Content Include="Scripts\jquery-3.7.0.js" />
+    <Content Include="Scripts\jquery-3.7.0.min.js" />
+    <Content Include="Scripts\jquery-3.7.0.slim.js" />
+    <Content Include="Scripts\jquery-3.7.0.slim.min.js" />
+    <None Include="Scripts\jquery.validate-vsdoc.js" />
+    <Content Include="Scripts\jquery.validate.js" />
+    <Content Include="Scripts\jquery.validate.min.js" />
+    <Content Include="Scripts\jquery.validate.unobtrusive.js" />
+    <Content Include="Scripts\jquery.validate.unobtrusive.min.js" />
+    <Content Include="Scripts\modernizr-2.8.3.js" />
+    <Content Include="Scripts\kurum-kurs-ekle-preview.js" />
+    <Content Include="Scripts\kurum-orgun-konum.js" />
+    <Content Include="Content\data\tr-il-ilce.json" />
+    <Content Include="Web.config" />
+    <Content Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </Content>
+    <Content Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </Content>
+    <Content Include="Views\Web.config" />
+    <Content Include="Views\_ViewStart.cshtml" />
+    <Content Include="Views\Shared\Error.cshtml" />
+    <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Shared\_HeaderUserMenu.cshtml" />
+    <Content Include="Views\Shared\_HeaderKonum.cshtml" />
+    <Content Include="Views\Shared\_HeaderKonumModal.cshtml" />
+    <Content Include="Views\Shared\_GeriBildirimForm.cshtml" />
+    <Content Include="Views\Shared\_DestekTalepSohbet.cshtml" />
+    <Content Include="Views\Home\About.cshtml" />
+    <Content Include="Views\Home\Contact.cshtml" />
+    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Home\Arama.cshtml" />
+    <Content Include="Views\Home\KategoriKurslar.cshtml" />
+    <Content Include="Views\Home\_KursKartHome.cshtml" />
+    <Content Include="Views\Home\_KurumKartSearch.cshtml" />
+    <Content Include="Views\Home\_SearchFilters.cshtml" />
+    <Content Include="Views\Home\_CategoryTreeNode.cshtml" />
+    <Content Include="Views\Home\KursDetay.cshtml" />
+    <Content Include="Views\Home\_KuponBanner.cshtml" />
+    <Content Include="Views\Home\KurumDetay.cshtml" />
+    <Content Include="Views\Home\_KursDetaySosyalBolum.cshtml" />
+    <Content Include="Views\Shared\_KursUrunDetayTabs.cshtml" />
+    <Content Include="Views\Home\_KursDetayYayindaSorular.cshtml" />
+    <Content Include="Views\Home\_KursDetayKendiKursSorular.cshtml" />
+    <Content Include="Views\Home\_KursDetaySoruLoginUyari.cshtml" />
+    <Content Include="Views\Home\_KursDetaySoruFormu.cshtml" />
+    <Content Include="Views\Home\_KursDetayKursYorumKayitli.cshtml" />
+    <Content Include="Views\Home\_KursDetayKursYorumUyari.cshtml" />
+    <Content Include="Views\Home\_KurumDegerlendirmeBolum.cshtml" />
+    <Content Include="Views\Personel\Giris.cshtml" />
+    <Content Include="Views\Personel\Index.cshtml" />
+    <Content Include="Views\Personel\Kurumlar.cshtml" />
+    <Content Include="Views\Personel\KurumDetay.cshtml" />
+    <Content Include="Views\Personel\KurumBekleyenBakiye.cshtml" />
+    <Content Include="Views\Personel\Kurslar.cshtml" />
+    <Content Include="Views\Personel\KursOnaylari.cshtml" />
+    <Content Include="Views\Personel\Personeller.cshtml" />
+    <Content Include="Views\Personel\PersonelDetay.cshtml" />
+    <Content Include="Views\Personel\SifreDegistir.cshtml" />
+    <Content Include="Views\Personel\Roller.cshtml" />
+    <Content Include="Views\Personel\RolDetay.cshtml" />
+    <Content Include="Views\Personel\Ogrenciler.cshtml" />
+    <Content Include="Views\Personel\OgrenciDetay.cshtml" />
+    <Content Include="Views\Personel\Odemeler.cshtml" />
+    <Content Include="Views\Personel\OdemeDetay.cshtml" />
+    <Content Include="Views\Personel\Destek.cshtml" />
+    <Content Include="Views\Personel\_DestekAcanEmailLink.cshtml" />
+    <Content Include="Views\Personel\GeriBildirimler.cshtml" />
+    <Content Include="Views\Personel\Urunler.cshtml" />
+    <Content Include="Views\Personel\UrunEkle.cshtml" />
+    <Content Include="Views\Personel\UrunDuzenle.cshtml" />
+    <Content Include="Views\Personel\_PersonelUrunKategoriTree.cshtml" />
+    <Content Include="Views\Personel\Kategoriler.cshtml" />
+    <Content Include="Views\Personel\KurumUrunIzinleri.cshtml" />
+    <Content Include="Views\Personel\Kuponlar.cshtml" />
+    <Content Include="Views\Personel\KuponForm.cshtml" />
+    <Content Include="Views\Personel\KuponDetay.cshtml" />
+    <Content Include="Views\Personel\IlanOnaylari.cshtml" />
+    <Content Include="Views\Personel\SliderYonetim.cshtml" />
+    <Content Include="Views\Personel\SliderForm.cshtml" />
+    <Content Include="Views\Personel\Yetkisiz.cshtml" />
+    <Content Include="Views\Account\Login.cshtml" />
+    <Content Include="Views\Account\SifremiUnuttum.cshtml" />
+    <Content Include="Views\Account\OgrenciPanel.cshtml" />
+    <Content Include="Views\Account\OgrenciProfil.cshtml" />
+    <Content Include="Views\Account\OgrenciKurslarim.cshtml" />
+    <Content Include="Views\Account\OgrenciFavorilerim.cshtml" />
+    <Content Include="Views\Account\OgrenciMesajlarim.cshtml" />
+    <Content Include="Views\Account\OgrenciDestek.cshtml" />
+    <Content Include="Views\Account\OgrenciKursSorularim.cshtml" />
+    <Content Include="Views\Account\KurumKursSorular.cshtml" />
+    <Content Include="Views\Account\Sepetim.cshtml" />
+    <Content Include="Views\Account\Odeme.cshtml" />
+    <Content Include="Views\Account\OdemeBasarili.cshtml" />
+    <Content Include="Views\Account\Kuponlarim.cshtml" />
+    <Content Include="Views\Account\KurumKuponlar.cshtml" />
+    <Content Include="Views\Account\KurumKuponForm.cshtml" />
+    <Content Include="Views\Account\KurumKuponDetay.cshtml" />
+    <Content Include="Views\Account\KurumIletisimMesajlari.cshtml" />
+    <Content Include="Views\Account\_KurumProfilKapakGorsel.cshtml" />
+    <Content Include="Views\Account\_KurumProfilIletisim.cshtml" />
+    <Content Include="Views\Account\_KurumProfilCalismaSaatleri.cshtml" />
+    <Content Include="Views\Account\_KurumProfilGorunurluk.cshtml" />
+    <Content Include="Views\Account\KurumPanel.cshtml" />
+    <Content Include="Views\Account\KurumBakiye.cshtml" />
+    <Content Include="Views\Account\KurumBuyume.cshtml" />
+    <Content Include="Views\Account\KurumSatisOzeti.cshtml" />
+    <Content Include="Views\Account\KurumMesajlar.cshtml" />
+    <Content Include="Views\Account\KurumDestek.cshtml" />
+    <Content Include="Views\Account\KurumProfil.cshtml" />
+    <Content Include="Views\Account\_KurumProfilKonumSlug.cshtml" />
+    <Content Include="Views\Account\KurumVitrin.cshtml" />
+    <Content Include="Views\Account\KurumUrunlerim.cshtml" />
+    <Content Include="Views\Account\KurumUrunEkle.cshtml" />
+    <Content Include="Views\Account\KurumUrunDuzenle.cshtml" />
+    <Content Include="Views\Account\KurumIlanlarim.cshtml" />
+    <Content Include="Views\Account\KurumIlanEkle.cshtml" />
+    <Content Include="Views\Account\KurumIlanDuzenle.cshtml" />
+    <Content Include="Views\Account\KurumIlanYayinOdeme.cshtml" />
+    <Content Include="Views\Account\_KurumIlanYayinPaketi.cshtml" />
+    <Content Include="Views\Account\_KurumIlanSureKontenjan.cshtml" />
+    <Content Include="Views\Account\_KurumProfilLogo.cshtml" />
+    <Content Include="Views\Shared\_LayoutOgrenci.cshtml" />
+    <Content Include="Views\Shared\_LayoutKurum.cshtml" />
+    <Content Include="Views\Shared\_LayoutPersonel.cshtml" />
+    <Content Include="Views\Account\KayitBasarili.cshtml" />
+    <Content Include="Views\Account\KurumBasvuruBasarili.cshtml" />
+    <Content Include="Views\Auction\Detay.cshtml" />
+    <Content Include="Views\Auction\Katilimlarim.cshtml" />
+    <Content Include="Views\Auction\Kazandiklarim.cshtml" />
+    <Content Include="Views\Auction\KurumListe.cshtml" />
+    <Content Include="Views\Auction\KurumDetay.cshtml" />
+    <Content Include="Views\Auction\PersonelListe.cshtml" />
+    <Content Include="Views\Auction\PersonelDetay.cshtml" />
+    <Content Include="Scripts\auction-detail.js" />
+    <Content Include="App_Data\013_Akilli_Arama.sql" />
+    <Content Include="App_Data\014_Email_Dogrulama.sql" />
+    <Content Include="App_Data\015_Email_Degisikligi_Dogrulama.sql" />
+    <Content Include="App_Data\016_Kurum_Slug.sql" />
+    <Content Include="App_Data\017_Kurum_Basvuru_Email_Dogrulama.sql" />
+    <Content Include="App_Data\018_Kullanici_Telefon_Benzersiz.sql" />
+    <Content Include="App_Data\019_Kurs_Arsiv_Slug.sql" />
+    <Content Include="App_Data\020_Kullanici_Telefon_Role_Gore_Benzersiz.sql" />
+    <Content Include="App_Data\021_Acik_Artirma_Sistemi.sql" />
+    <Content Include="App_Data\022_Kurum_Urun_Ilan.sql" />
+    <Content Include="App_Data\023_CleanTestData_KeepOgrenciKurumAdmin.sql" />
+    <Content Include="App_Data\024_Personel_Tabanli_Urun_Ilan.sql" />
+    <Content Include="App_Data\025_Urun_Coklu_Kategori.sql" />
+    <Content Include="App_Data\026_Ilan_Urun_Yasam_Dongusu.sql" />
+    <Content Include="App_Data\027_Ilan_HemenAlFiyat.sql" />
+    <Content Include="App_Data\028_Ilan_Kurs_MarketplaceCheckout.sql" />
+    <Content Include="App_Data\029_KursVitrinKampanya.sql" />
+    <Content Include="App_Data\030_KursVitrinKampanya_SliderGorsel.sql" />
+    <Content Include="App_Data\031_Ilan_YayinEkOdeme.sql" />
+    <Content Include="App_Data\041_Kupon.sql" />
+    <Content Include="App_Data\042_Kurum_Profil_Detay.sql" />
+    <Content Include="App_Data\043_Ilan_Slider_Genisleme.sql" />
+    <Content Include="App_Data\Kursolog_TamYedek_BeforeChange.sql" />
+    <Content Include="App_Data\Kursolog_TamYedek_GERI_YUKLEME_ORNEK.sql" />
+    <Content Include="GO_LIVE_SCOPE.md" />
+    <Content Include="SECURITY_AND_SECRETS.md" />
+    <Content Include="DEPLOYMENT_RUNBOOK.md" />
+    <Content Include="Deploy\backup-db.sql" />
+    <Content Include="Deploy\rollback-db.sql" />
+    <Content Include="Deploy\smoke-test.ps1" />
+    <Content Include="App_Data\001_Personel_Rbac_Phase1.sql" />
+    <Content Include="App_Data\002_Discord_Rbac_Rebuild.sql" />
+    <Content Include="App_Data\004_Kurum_KursOgrenci_Mesaj.sql" />
+    <Content Include="App_Data\005_Kurum_LogoUrl.sql" />
+    <Content Include="App_Data\006_KursMufredat_Yorum_Soru.sql" />
+    <Content Include="App_Data\007_Kurs_Soru_OgrenciYorum.sql" />
+    <Content Include="App_Data\008_Kurs_Konum.sql" />
+    <Content Include="App_Data\008_Kurs_Favori.sql" />
+    <Content Include="App_Data\009_GeriBildirimTalep.sql" />
+    <Content Include="App_Data\010_GeriBildirim_Rbac.sql" />
+    <Content Include="App_Data\011_DestekTalep_Genislet.sql" />
+    <Content Include="App_Data\012_Kurum_Vitrin_Sayfa.sql" />
+    <Content Include="Views\Account\KurumKursOgrencileri.cshtml" />
+    <Content Include="Views\Account\KursOgrenciSohbet.cshtml" />
+    <Content Include="docs\PersonelYetkiMatrisi.md" />
+    <Content Include="docs\Phase1_Kabul_Testleri.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="App_Data\" />
+    <Folder Include="Models\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\bootstrap.rtl.min.css.map" />
+    <Content Include="Content\bootstrap.rtl.css.map" />
+    <Content Include="Content\bootstrap.min.css.map" />
+    <Content Include="Content\bootstrap.css.map" />
+    <Content Include="Content\bootstrap-utilities.rtl.min.css.map" />
+    <Content Include="Content\bootstrap-utilities.rtl.css.map" />
+    <Content Include="Content\bootstrap-utilities.min.css.map" />
+    <Content Include="Content\bootstrap-utilities.css.map" />
+    <Content Include="Content\bootstrap-reboot.rtl.min.css.map" />
+    <Content Include="Content\bootstrap-reboot.rtl.css.map" />
+    <Content Include="Content\bootstrap-reboot.min.css.map" />
+    <Content Include="Content\bootstrap-reboot.css.map" />
+    <Content Include="Content\bootstrap-grid.rtl.min.css.map" />
+    <Content Include="Content\bootstrap-grid.rtl.css.map" />
+    <Content Include="Content\bootstrap-grid.min.css.map" />
+    <Content Include="Content\bootstrap-grid.css.map" />
+    <None Include="packages.config" />
+    <Content Include="Scripts\bootstrap.min.js.map" />
+    <Content Include="Scripts\bootstrap.js.map" />
+    <Content Include="Scripts\bootstrap.esm.min.js.map" />
+    <Content Include="Scripts\bootstrap.esm.js.map" />
+    <Content Include="Scripts\bootstrap.bundle.min.js.map" />
+    <Content Include="Scripts\bootstrap.bundle.js.map" />
+    <Content Include="Scripts\jquery-3.7.0.slim.min.map" />
+    <Content Include="Scripts\jquery-3.7.0.min.map" />
+  </ItemGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
+  <Target Name="MvcBuildViews" AfterTargets="AfterBuild" Condition="'$(MvcBuildViews)'=='true'">
+    <AspNetCompiler VirtualPath="temp" PhysicalPath="$(WebProjectOutputDir)" />
+  </Target>
+  <ProjectExtensions>
+    <VisualStudio>
+      <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
+        <WebProjectProperties>
+          <UseIIS>True</UseIIS>
+          <AutoAssignPort>True</AutoAssignPort>
+          <DevelopmentServerPort>50571</DevelopmentServerPort>
+          <DevelopmentServerVPath>/</DevelopmentServerVPath>
+          <IISUrl>https://localhost:44395/</IISUrl>
+          <NTLMAuthentication>False</NTLMAuthentication>
+          <UseCustomServer>False</UseCustomServer>
+          <CustomServerUrl>
+          </CustomServerUrl>
+          <SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+        </WebProjectProperties>
+      </FlavorProperties>
+    </VisualStudio>
+  </ProjectExtensions>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>Bu proje bu bilgisayarda olmayan NuGet paketlerine başvuru yapıyor. Bunları indirmek için NuGet Paket Geri Yükleme'yi kullanın. Daha fazla bilgi için, bkz. http://go.microsoft.com/fwlink/?LinkID=322105. Eksik dosya: {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
+    <Error Condition="!Exists('..\packages\Microsoft.Owin.Host.SystemWeb.4.2.3\lib\net45\Microsoft.Owin.Host.SystemWeb.dll')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.Owin.Host.SystemWeb.4.2.3\lib\net45\Microsoft.Owin.Host.SystemWeb.dll'))" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target> -->
+</Project>

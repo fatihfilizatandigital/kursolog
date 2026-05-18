@@ -1,0 +1,112 @@
+@model kursolog.Controllers.KurumIlanFormModel
+@using kursolog.Helpers
+@{
+    var sureSinirsiz = ViewBag.IlanSureSinirsiz as bool? ?? true;
+    var kontSinirsiz = ViewBag.KontenjanSinirsiz as bool? ?? true;
+    var yayinGun = ViewBag.IlanYayinGun as int? ?? IlanSureKontenjanHelper.VarsayilanYayinGun;
+    var gelismisTarih = ViewBag.IlanSureGelismisTarih as bool? ?? false;
+    var kontenjanVal = Model.Kontenjan;
+    var basStr = Model.IlanBaslangicTarihi.HasValue ? Model.IlanBaslangicTarihi.Value.ToLocalTime().ToString("yyyy-MM-ddTHH:mm") : "";
+    var bitStr = Model.IlanBitisTarihi.HasValue ? Model.IlanBitisTarihi.Value.ToLocalTime().ToString("yyyy-MM-ddTHH:mm") : "";
+}
+<div class="col-12">
+    <div class="border rounded-3 p-3 bg-light">
+        <h6 class="mb-2">Yayın süresi ve kontenjan</h6>
+        <p class="small text-muted mb-3">Slider ve marketplace ücretleri, süre sınırı varsa gün sayısına göre hesaplanır. Süresiz ilanlar yalnızca sabit marketplace ücreti (varsa) alır; kontenjan ve süre isteğe bağlıdır.</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-ilan-sure-sinirsiz" type="checkbox" name="IlanSureSinirsiz" value="true" id="ilanSureSinirsiz" @(sureSinirsiz ? "checked" : null) />
+                    <label class="form-check-label" for="ilanSureSinirsiz">Yayın süresi sınırsız</label>
+                </div>
+                <div class="js-ilan-sure-gun-blok" style="@(sureSinirsiz ? "display:none;" : "")">
+                    <label class="form-label" for="ilanYayinGun">Yayında kalma süresi (gün)</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control js-ilan-yayin-gun" name="IlanYayinGun" id="ilanYayinGun" min="@IlanSureKontenjanHelper.MinYayinGun" max="@IlanSureKontenjanHelper.MaxYayinGun" value="@yayinGun" />
+                        <span class="input-group-text">gün</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary js-ilan-gun-preset" data-gun="7">1 hafta</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary js-ilan-gun-preset" data-gun="14">2 hafta</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary js-ilan-gun-preset" data-gun="30">30 gün</button>
+                    </div>
+                    <div class="form-text">İlan yayına alındığı andan itibaren sayılır; süre dolunca listeden kalkar.</div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-link btn-sm p-0 js-ilan-tarih-toggle">@(gelismisTarih ? "Gün sayısına dön" : "Tarih aralığı ile belirle")</button>
+                </div>
+                <div class="js-ilan-tarih-blok row g-2 mt-1" style="@(gelismisTarih ? "" : "display:none;")">
+                    <div class="col-md-6">
+                        <label class="form-label small">Başlangıç</label>
+                        <input type="datetime-local" name="IlanBaslangicTarihi" class="form-control form-control-sm js-ilan-bas-tarih" value="@basStr" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Bitiş</label>
+                        <input type="datetime-local" name="IlanBitisTarihi" class="form-control form-control-sm js-ilan-bit-tarih" value="@bitStr" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-kontenjan-sinirsiz" type="checkbox" name="KontenjanSinirsiz" value="true" id="kontenjanSinirsiz" @(kontSinirsiz ? "checked" : null) />
+                    <label class="form-check-label" for="kontenjanSinirsiz">Kontenjan sınırsız</label>
+                </div>
+                <div class="js-kontenjan-sayi-blok" style="@(kontSinirsiz ? "display:none;" : "")">
+                    <label class="form-label" for="ilanKontenjan">Kontenjan (kişi)</label>
+                    <input type="number" min="1" class="form-control" name="Kontenjan" id="ilanKontenjan" value="@(kontenjanVal.HasValue ? kontenjanVal.Value.ToString() : "")" />
+                    <div class="form-text">Hemen al veya marketplace kayıtları bu sayıya göre sınırlanır.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var sureChk = document.getElementById("ilanSureSinirsiz");
+        var sureGunBlok = document.querySelector(".js-ilan-sure-gun-blok");
+        var sureGunInput = document.querySelector(".js-ilan-yayin-gun");
+        var tarihBlok = document.querySelector(".js-ilan-tarih-blok");
+        var tarihToggle = document.querySelector(".js-ilan-tarih-toggle");
+        var kontChk = document.getElementById("kontenjanSinirsiz");
+        var kontBlok = document.querySelector(".js-kontenjan-sayi-blok");
+        var kontInput = document.getElementById("ilanKontenjan");
+
+        function syncSure() {
+            var sinirsiz = sureChk && sureChk.checked;
+            if (sureGunBlok) sureGunBlok.style.display = sinirsiz ? "none" : "";
+            if (sinirsiz && tarihBlok) tarihBlok.style.display = "none";
+            if (sureGunInput) sureGunInput.disabled = !!sinirsiz;
+        }
+        function syncKont() {
+            var sinirsiz = kontChk && kontChk.checked;
+            if (kontBlok) kontBlok.style.display = sinirsiz ? "none" : "";
+            if (kontInput) kontInput.disabled = !!sinirsiz;
+        }
+        if (sureChk) sureChk.addEventListener("change", syncSure);
+        if (kontChk) kontChk.addEventListener("change", syncKont);
+        document.querySelectorAll(".js-ilan-gun-preset").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (sureChk) sureChk.checked = false;
+                if (sureGunInput) sureGunInput.value = btn.getAttribute("data-gun");
+                syncSure();
+                document.dispatchEvent(new Event("ilanYayinGunDegisti"));
+            });
+        });
+        if (sureGunInput) sureGunInput.addEventListener("change", function () { document.dispatchEvent(new Event("ilanYayinGunDegisti")); });
+        if (tarihToggle && tarihBlok) {
+            tarihToggle.addEventListener("click", function () {
+                var acik = tarihBlok.style.display !== "none";
+                tarihBlok.style.display = acik ? "none" : "";
+                tarihToggle.textContent = acik ? "Tarih aralığı ile belirle" : "Gün sayısına dön";
+                if (!acik && sureChk) { sureChk.checked = false; syncSure(); }
+                document.dispatchEvent(new Event("ilanYayinGunDegisti"));
+            });
+        }
+        var basT = document.querySelector(".js-ilan-bas-tarih");
+        var bitT = document.querySelector(".js-ilan-bit-tarih");
+        if (basT) basT.addEventListener("change", function () { document.dispatchEvent(new Event("ilanYayinGunDegisti")); });
+        if (bitT) bitT.addEventListener("change", function () { document.dispatchEvent(new Event("ilanYayinGunDegisti")); });
+        syncSure();
+        syncKont();
+    })();
+</script>

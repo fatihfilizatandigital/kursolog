@@ -1,0 +1,154 @@
+@model kursolog.Controllers.RolListViewModel
+@{
+    ViewBag.Title = "Rol Merkezi";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => Array.Exists(yetkiler, x => string.Equals(x, kod, StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Görünen rol</div>
+            <div class="summary-card-value">@Model.ToplamRol</div>
+            <div class="summary-card-note">Filtre sonrası listelenen roller.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Aktif rol</div>
+            <div class="summary-card-value">@Model.AktifRol</div>
+            <div class="summary-card-note">Panele atanabilir ve çalışır durumdaki roller.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Özel rol</div>
+            <div class="summary-card-value">@Model.OzelRol</div>
+            <div class="summary-card-note">Admin tarafından sonradan oluşturulmuş roller.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Roller", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-5">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" type="text" name="q" value="@Model.AramaMetni" placeholder="Rol adı veya rol kodu" />
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="aktif">
+                        <option value="">Tümü</option>
+                        <option value="true" @(Model.Aktif.HasValue && Model.Aktif.Value ? "selected" : "")>Aktif</option>
+                        <option value="false" @(Model.Aktif.HasValue && !Model.Aktif.Value ? "selected" : "")>Pasif</option>
+                    </select>
+                </div>
+                <div class="col-lg-4 d-flex gap-2">
+                    <button class="btn btn-primary w-100" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Roller", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Yeni Rol Oluştur</h2>
+                    <p class="small text-muted mb-0">Rol adı serbesttir. Kod sistem içinde otomatik üretilir.</p>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("roller.yonet"))
+                    {
+                        <div class="empty-state">Bu hesap rol listesini görebilir, fakat yeni rol oluşturamaz.</div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("RolEkle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <div class="mb-2">
+                                <label class="form-label small">Rol adı</label>
+                                <input class="form-control" name="ad" placeholder="Örn. Ödeme Operatörü" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Açıklama</label>
+                                <textarea class="form-control" name="aciklama" rows="4" placeholder="Bu rol hangi sayfaları görür, hangi aksiyonları yapar?"></textarea>
+                            </div>
+                            <button class="btn btn-primary w-100" type="submit">Rolü Oluştur</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Rol Listesi</h2>
+                    <p class="small text-muted mb-0">Yetki yoğunluğu ve atandığı personel sayısı ile birlikte görüntülenir.</p>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Roller.Count == 0)
+                    {
+                        <div class="p-3">
+                            <div class="empty-state">Filtreye uygun rol bulunamadı.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table data-table mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Rol</th>
+                                        <th>Tip</th>
+                                        <th>Yetki</th>
+                                        <th>Atanan Personel</th>
+                                        <th>Durum</th>
+                                        <th class="text-end">Detay</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var rol in Model.Roller)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@rol.Ad</strong>
+                                                <div class="small text-muted">@rol.Kod</div>
+                                                @if (!string.IsNullOrWhiteSpace(rol.Aciklama))
+                                                {
+                                                    <div class="small text-muted mt-1">@rol.Aciklama</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="soft-badge @(rol.SistemSablonu ? "soft-badge-purple" : "soft-badge-gray")">@(rol.SistemSablonu ? "Sistem" : "Özel")</span>
+                                            </td>
+                                            <td>
+                                                <span class="soft-badge soft-badge-green">@rol.YetkiSayisi izin</span>
+                                            </td>
+                                            <td>@rol.AtananKullaniciSayisi</td>
+                                            <td>
+                                                <span class="soft-badge @(rol.Aktif ? "soft-badge-green" : "soft-badge-red")">@(rol.Aktif ? "Aktif" : "Pasif")</span>
+                                            </td>
+                                            <td class="text-end">
+                                                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("RolDetay", "Personel", new { id = rol.Id })">Aç</a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

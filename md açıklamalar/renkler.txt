@@ -1,0 +1,16 @@
+Harf	Renk Adı	Hex Kodu	RGB Değeri
+k	Kırmızı	#FF0000	rgb(255, 0, 0)
+u	Koyu Turuncu	#FF8C00	rgb(255, 140, 0)
+r	Açık Sarı	#FFFF66	rgb(255, 255, 102)
+s	Yeşil	#32CD32	rgb(50, 205, 50)
+o	Lacivert	#00008B	rgb(0, 0, 139)
+l	Açık Mavi	#ADD8E6	rgb(173, 216, 230)
+o	Menekşe	#8A2BE2	rgb(138, 43, 226)
+g	Kırmızı (tekrar)	#FF0000	rgb(255, 0, 0)
+.org kısmı ise:
+
+Renk: Siyah
+
+Hex: #000000
+
+RGB: rgb(0, 0, 0)

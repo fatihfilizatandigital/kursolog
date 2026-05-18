@@ -1,0 +1,378 @@
+@model kursolog.Controllers.PersonelDashboardViewModel
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Operasyon Dashboard";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => System.Array.Exists(yetkiler, x => string.Equals(x, kod, System.StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Bekleyen kurum başvurusu</div>
+            <div class="summary-card-value">@Model.BekleyenKurumSayisi</div>
+            <div class="summary-card-note">İlk aksiyon önceliği bu kuyrukta.</div>
+            @if (hasYetki("kurumlar.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("Kurumlar", "Personel", new { durum = 0 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Bekleyen kurs yayını</div>
+            <div class="summary-card-value">@Model.BekleyenKursSayisi</div>
+            <div class="summary-card-note">Yayınlamaya hazır kurslar moderasyon bekliyor.</div>
+            @if (hasYetki("kursOnay.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("KursOnaylari", "Personel", new { durum = (byte?)0 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Bekleyen slider vitrin</div>
+            <div class="summary-card-value">@Model.BekleyenSliderVitrinSayisi</div>
+            <div class="summary-card-note">Ana sayfa hero slider ödeme talepleri.</div>
+            @if (hasYetki("odemeler.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("VitrinSliderTalepleri", "Personel")"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Açık destek kaydı</div>
+            <div class="summary-card-value">@Model.AcikDestekSayisi</div>
+            <div class="summary-card-note">Açık ve işlemde olan talepler.</div>
+            @if (hasYetki("destek.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("Destek", "Personel", new { durum = (byte?)0 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Onaylı kurum</div>
+            <div class="summary-card-value">@Model.OnayliKurumSayisi</div>
+            <div class="summary-card-note">Aktif kurum havuzu.</div>
+            @if (hasYetki("kurumlar.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("Kurumlar", "Personel", new { durum = (int?)1 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Yeni geri bildirim</div>
+            <div class="summary-card-value">@Model.YeniGeriBildirimSayisi</div>
+            <div class="summary-card-note">İlk inceleme bekleyen kayıtlar.</div>
+            @if (hasYetki("geriBildirim.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("GeriBildirimler", "Personel", new { durum = (byte?)0 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Bug bildirimi</div>
+            <div class="summary-card-value">@Model.BugGeriBildirimSayisi</div>
+            <div class="summary-card-note">Sistemsel hata kaynakli girişler.</div>
+            @if (hasYetki("geriBildirim.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("GeriBildirimler", "Personel", new { tip = (byte?)1 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Incelenen kayıt</div>
+            <div class="summary-card-value">@Model.IncelenenGeriBildirimSayisi</div>
+            <div class="summary-card-note">Takipte olan geri bildirimler.</div>
+            @if (hasYetki("geriBildirim.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("GeriBildirimler", "Personel", new { durum = (byte?)1 })"></a>
+            }
+        </div>
+        <div class="summary-card position-relative">
+            <div class="summary-card-label">Yuksek oncelik</div>
+            <div class="summary-card-value">@Model.YuksekOncelikGeriBildirimSayisi</div>
+            <div class="summary-card-note">Hızlı aksiyon gerektiren kayıtlar.</div>
+            @if (hasYetki("geriBildirim.goruntule"))
+            {
+                <a class="stretched-link" href="@Url.Action("GeriBildirimler", "Personel", new { oncelik = (byte?)3 })"></a>
+            }
+        </div>
+    </div>
+
+    @if (Model.PlatformIlanOzetHazir)
+    {
+        <div class="summary-grid mb-2">
+            <div class="summary-card">
+                <div class="summary-card-label">Platform (taslak ılan)</div>
+                <div class="summary-card-value">@Model.PlatformTaslakIlanSayisi</div>
+                <div class="summary-card-note">Taslak olarak işaretlenmiş ilanlar.</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-label">Platform (silinmiş ılan)</div>
+                <div class="summary-card-value">@Model.PlatformSilinmisIlanSayisi</div>
+                <div class="summary-card-note">Silindi olarak işaretlenmiş ilanlar.</div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card modüle-card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 mb-1">Öncelikli Kurum Kuyruğu</h2>
+                        <p class="small text-muted mb-0">Bekleyen başvurular en üstte, hızlı moderasyon için neden alanı görünür.</p>
+                    </div>
+                    @if (hasYetki("kurumlar.goruntule"))
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Kurumlar", "Personel")">Tüm kurumlar</a>
+                    }
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.BekleyenBasvurular.Count == 0)
+                    {
+                        <div class="p-3">
+                            <div class="empty-state">Bekleyen kurum başvurusu bulunmuyor.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.BekleyenBasvurular)
+                        {
+                            <div class="border-bottom p-3">
+                                <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                                    <div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                            <strong>@item.Ad</strong>
+                                            <span class="soft-badge soft-badge-yellow">Beklemede</span>
+                                            <span class="soft-badge soft-badge-gray">@item.BasvuruTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                                        </div>
+                                        <div class="small text-muted mb-2">@item.Email · @(string.IsNullOrWhiteSpace(item.Telefon) ? "Telefon yok" : item.Telefon) · @item.Sehir</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.Aciklama))
+                                        {
+                                            <p class="mb-2">@item.Aciklama</p>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Adres))
+                                        {
+                                            <div class="small text-muted"><strong>Adres:</strong> @item.Adres</div>
+                                        }
+                                    </div>
+                                    @if (hasYetki("kurumlar.basvuru.onayla"))
+                                    {
+                                        <div class="w-100" style="max-width: 330px;">
+                                            @using (Html.BeginForm("KurumBasvuruOnayla", "Personel", FormMethod.Post, new { @class = "mb-2", data_personel_confirm = "Kurum başvurusunu onaylamak istediğinize emin misiniz? İşlem kurum hesabını aktifleştirir." }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <textarea class="form-control form-control-sm mb-2" rows="2" name="aciklama" placeholder="Onay notu / onboarding talimatı"></textarea>
+                                                <button type="submit" class="btn btn-success btn-sm w-100">Başvuruyu Onayla</button>
+                                            }
+                                            @using (Html.BeginForm("KurumBasvuruReddet", "Personel", FormMethod.Post, new { data_personel_confirm = "Başvuru kalıcı olarak reddedilecek. Red nedeni kayda geçer; geri alma yoktur." }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <textarea class="form-control form-control-sm mb-2" rows="2" name="aciklama" placeholder="Red nedeni"></textarea>
+                                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">Başvuruyu Reddet</button>
+                                            }
+                                            <a class="btn btn-outline-secondary btn-sm w-100 mt-2" href="@Url.Action("KurumDetay", "Personel", new { id = item.Id })">Detaylı incele</a>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Son İşlem Kayıtları</h2>
+                    <p class="small text-muted mb-0">Kurumlardan, kurs moderasyonundan ve destek akışından son hareketler.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.SonAktiviteler.Count == 0)
+                    {
+                        <div class="empty-state">Henüz operasyon aktivitesi oluşmadı.</div>
+                    }
+                    else
+                    {
+                        <div class="timeline">
+                            @foreach (var item in Model.SonAktiviteler)
+                            {
+                                <div class="timeline-item">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <strong>@item.Baslik</strong>
+                                        <span class="soft-badge soft-badge-purple">@item.Tip</span>
+                                        <span class="soft-badge soft-badge-gray">@item.Durum</span>
+                                    </div>
+                                    <div class="small text-muted mb-1">@item.Tarih.ToString("dd.MM.yyyy HH:mm") · @(string.IsNullOrWhiteSpace(item.IslemYapanAd) ? "Sistem" : item.IslemYapanAd)</div>
+                                    <div>@item.Aciklama</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card modüle-card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 mb-1">Kurs Onay Kuyruğu</h2>
+                        <p class="small text-muted mb-0">Bekleyen kurs talepleri.</p>
+                    </div>
+                    @if (hasYetki("kursOnay.goruntule"))
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("KursOnaylari", "Personel")">Hepsi</a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.BekleyenKursOnaylari.Count == 0)
+                    {
+                        <div class="empty-state">Bekleyen kurs yayını yok.</div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.BekleyenKursOnaylari)
+                        {
+                            <div class="border rounded-3 p-3 mb-2">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <div>
+                                        <strong>@item.KursAd</strong>
+                                        <div class="small text-muted">@item.KurumAd · @item.Fiyat.ToString("0.##") ₺</div>
+                                    </div>
+                                    <span class="soft-badge soft-badge-yellow">Beklemede</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.KursOzeti))
+                                {
+                                    <p class="small mb-2 mt-2">@item.KursOzeti</p>
+                                }
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-outline-secondary btn-sm" href="@KursSlugHelper.GetPublicUrl(Url, item.KursSlug, item.KursId)" target="_blank">Önizle</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="@Url.Action("KursOnaylari", "Personel", new { durum = (byte?)0 })">Moderasyona git</a>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 mb-1">Acil Geri Bildirimler</h2>
+                        <p class="small text-muted mb-0">Kullanicilardan gelen yeni veya incelenen kayıtlar.</p>
+                    </div>
+                    @if (hasYetki("geriBildirim.goruntule"))
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("GeriBildirimler", "Personel")">Geri bildirim merkezi</a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.AcikGeriBildirimKayitlari.Count == 0)
+                    {
+                        <div class="empty-state">Bekleyen geri bildirim kaydi bulunmuyor.</div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.AcikGeriBildirimKayitlari)
+                        {
+                            <a class="text-reset text-decoration-none d-block" href="@Url.Action("GeriBildirimler", "Personel", new { id = item.Id })">
+                                <div class="border rounded-3 p-3 mb-2">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <strong>@item.Baslik</strong>
+                                        <span class="soft-badge @(item.Oncelik == 3 ? "soft-badge-red" : item.Durum == 0 ? "soft-badge-yellow" : "soft-badge-purple")">@item.DurumText</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">@item.TipText · @item.GonderenRolText · @item.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                    <div class="small mt-2">@item.KaynakSayfa</div>
+                                </div>
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 mb-1">Açık Destekler</h2>
+                        <p class="small text-muted mb-0">Yanıt veya atama bekleyen kayıtlar.</p>
+                    </div>
+                    @if (hasYetki("destek.goruntule"))
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Destek", "Personel")">Destek merkezi</a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.AcikDestekKayitlari.Count == 0)
+                    {
+                        <div class="empty-state">Açık destek talebi bulunmuyor.</div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.AcikDestekKayitlari)
+                        {
+                            <a class="text-reset text-decoration-none d-block" href="@Url.Action("Destek", "Personel", new { id = item.Id })">
+                                <div class="border rounded-3 p-3 mb-2">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <strong>@item.Baslik</strong>
+                                        <span class="soft-badge @(item.Durum == 0 ? "soft-badge-yellow" : "soft-badge-purple")">@(item.Durum == 0 ? "Açık" : "İşlemde")</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">@item.AcanEmail · @item.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Cevap))
+                                    {
+                                        <div class="small mt-2"><strong>Son cevap:</strong> @item.Cevap</div>
+                                    }
+                                </div>
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.SonIslenenBasvurular.Count > 0)
+    {
+        <div class="card modüle-card mt-4">
+            <div class="card-header">
+                <h2 class="h5 mb-1">Sonuçlanmış Kurum İşlemleri</h2>
+                <p class="small text-muted mb-0">Red nedeni ve işlem yapan personel bilgisi görünür.</p>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table data-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Kurum</th>
+                                <th>Durum</th>
+                                <th>İşlem Notu</th>
+                                <th>İşlemi Yapan</th>
+                                <th>Tarih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.SonIslenenBasvurular)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.Ad</strong>
+                                        <div class="small text-muted">@item.Email</div>
+                                    </td>
+                                    <td>
+                                        <span class="soft-badge @(item.OnayDurumu == 1 ? "soft-badge-green" : "soft-badge-red")">@(item.OnayDurumu == 1 ? "Onaylandı" : "Reddedildi")</span>
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.SonIslemNotu) ? "-" : item.SonIslemNotu)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.SonIslemYapanAd) ? "-" : item.SonIslemYapanAd)</td>
+                                    <td>@((item.SonIslemTarihi ?? item.BasvuruTarihi).ToString("dd.MM.yyyy HH:mm"))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

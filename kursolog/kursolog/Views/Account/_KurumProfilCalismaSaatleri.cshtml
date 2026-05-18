@@ -1,0 +1,39 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@using kursolog.Helpers
+@if (Model.DetayKolonlariHazir)
+{
+    <div class="mb-3 kurum-profil-section">
+        <h3 class="kurum-profil-section-title">Calisma saatleri</h3>
+        <p class="text-muted small mb-3">Her gun icin acilis/kapanis veya "Kapali" isaretleyin.</p>
+        <div class="table-responsive">
+            <table class="table align-middle kurum-profil-saat-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Gun</th>
+                        <th>Acilis</th>
+                        <th>Kapanis</th>
+                        <th class="text-center">Kapali</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var g in Model.CalismaSaatleri)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@g.GunAdi</td>
+                            <td>
+                                <input type="time" name="cs_@(g.GunKodu)_acilis" class="form-control form-control-sm" value="@(g.Acilis ?? "09:00")" />
+                            </td>
+                            <td>
+                                <input type="time" name="cs_@(g.GunKodu)_kapanis" class="form-control form-control-sm" value="@(g.Kapanis ?? "18:00")" />
+                            </td>
+                            <td class="text-center">
+                                <input type="hidden" name="cs_@(g.GunKodu)_kapali" value="false" />
+                                <input type="checkbox" class="form-check-input" name="cs_@(g.GunKodu)_kapali" value="true" @(g.Kapali ? "checked=\"checked\"" : "") />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

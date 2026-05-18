@@ -1,0 +1,208 @@
+@model kursolog.Controllers.KurumIlanFormModel
+@using Newtonsoft.Json
+@{
+    ViewBag.Title = "İlan Ekle";
+    ViewBag.KurumPageTitle = "İlan ekle";
+    ViewBag.KurumPageDescription = "Yalnızca kurumunuza personel tarafından açılan ürünlerden ilan verebilirsiniz.";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumIlanSekmesi = ViewBag.KurumIlanSekmesi ?? "yeni";
+}
+
+@if (TempData["KurumKursMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+}
+
+@Html.Partial("_KurumIlanYonetimSekmeleri")
+
+@using (Html.BeginForm("KurumIlanEkle", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Izinli ürün</label>
+                    <select name="UrunId" id="kurumIlanUrunSelect" class="form-select" required>
+                        <option value="">Seçiniz</option>
+                        @foreach (var u in Model.IzinliUrunler)
+                        {
+                            <option value="@u.Id" data-online="@(u.Online ? "1" : "0")" @(u.Id == Model.UrunId ? "selected" : null)>@u.Ad (@u.KategoriAd)@(u.Online ? " · Online" : " · Örgün")</option>
+                        }
+                    </select>
+                    <div class="mt-2" id="urunKurumNotWrap" style="display:none;">
+                        <div class="border border-secondary border-opacity-25 rounded-3 p-2 bg-body-secondary">
+                            <div class="fw-semibold small mb-1">Personelin ürün notu <span class="fw-normal text-muted">(yalnızca kurum; ilanda yok)</span></div>
+                            <div id="urunKurumNotBody" class="small text-body-secondary" style="white-space:pre-wrap;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6"><label class="form-label">Baslik</label><input name="Baslik" value="@Model.Baslik" class="form-control" required /></div>
+                <div class="col-12">
+                    <label class="form-label d-block mb-2">Satış tipi</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        <label class="form-check">
+                            <input class="form-check-input js-sale-type" type="radio" name="SatisTipi" value="0" @(Model.SatisTipi == 1 ? null : "checked") />
+                            <span class="form-check-label">Normal kurs</span>
+                        </label>
+                        <label class="form-check">
+                            <input class="form-check-input js-sale-type" type="radio" name="SatisTipi" value="1" @(Model.SatisTipi == 1 ? "checked" : null) />
+                            <span class="form-check-label">Açık artırma kursu</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4 js-normal-only"><label class="form-label">Fiyat</label><input name="Fiyat" value="@(Model.Fiyat.HasValue ? Model.Fiyat.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control js-normal-price" /></div>
+                @Html.Partial("_KurumIlanSureKontenjan", Model)
+                <div class="col-12"><label class="form-label">Kısa aciklama</label><textarea name="KisaAciklama" rows="2" class="form-control">@Model.KisaAciklama</textarea></div>
+                <div class="col-12"><label class="form-label">Aciklama</label><textarea name="Aciklama" rows="5" class="form-control">@Model.Aciklama</textarea></div>
+                <div class="col-12"><label class="form-label">İlan ek açıklaması</label><textarea name="IlanEkAciklama" rows="3" class="form-control">@Model.IlanEkAciklama</textarea></div>
+                @if (ViewBag.KonumKolonuHazir == true)
+                {
+                    <div class="col-12" id="ilanKonumSarmalayici" style="display:none;">
+                        @Html.Partial("_KurumOrgunKonum")
+                    </div>
+                }
+                <div class="col-12">
+                    <label class="form-label">Kapak görseli</label>
+                    <input type="file" name="kapakGorsel" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" />
+                    @if (!string.IsNullOrWhiteSpace(Model.KapakGorsel))
+                    {
+                        <div class="small text-muted mt-1">Mevcut kapak: <a href="@Model.KapakGorsel" target="_blank" rel="noopener">Görüntüle</a></div>
+                    }
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Vitrin görselleri (en fazla 5)</label>
+                    <div class="row g-2">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <div class="col-md-4">
+                                <input type="file" name="gorsel@(i)" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.gif,.webp" />
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-12 js-auction-only" style="display:none;">
+                    <div class="border rounded-3 p-3">
+                        <h6 class="mb-3">Açık artırma ayarlari</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4"><label class="form-label">Başlangıç zamanı</label><input type="datetime-local" name="AuctionBaslangicTarihi" value="@(Model.AuctionBaslangicTarihi.HasValue ? Model.AuctionBaslangicTarihi.Value.ToString("yyyy-MM-ddTHH:mm") : "")" class="form-control js-auction-required" /></div>
+                            <div class="col-md-4"><label class="form-label">Bitiş zamanı</label><input type="datetime-local" name="AuctionBitisTarihi" value="@(Model.AuctionBitisTarihi.HasValue ? Model.AuctionBitisTarihi.Value.ToString("yyyy-MM-ddTHH:mm") : "")" class="form-control js-auction-required" /></div>
+                            <div class="col-md-4"><label class="form-label">Kazanan açıklanma</label><input type="datetime-local" name="AuctionAciklanmaTarihi" value="@(Model.AuctionAciklanmaTarihi.HasValue ? Model.AuctionAciklanmaTarihi.Value.ToString("yyyy-MM-ddTHH:mm") : "")" class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Başlangıç teklifi</label><input type="number" min="0.01" step="0.01" name="AuctionBaslangicTeklifTutari" value="@(Model.AuctionBaslangicTeklifTutari.HasValue ? Model.AuctionBaslangicTeklifTutari.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control js-auction-required" /></div>
+                            <div class="col-md-4"><label class="form-label">Minimum artis</label><input type="number" min="0.01" step="0.01" name="AuctionMinimumArtisTutari" value="@((Model.AuctionMinimumArtisTutari ?? 1m).ToString(System.Globalization.CultureInfo.InvariantCulture))" class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Depozito</label><input type="number" min="0" step="0.01" name="AuctionDepozitoTutari" value="@((Model.AuctionDepozitoTutari ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))" class="form-control" /></div>
+                            <div class="col-md-3"><label class="form-label">Kazanan sayisi</label><input type="number" min="1" step="1" name="AuctionKazananSayisi" value="@(Model.AuctionKazananSayisi ?? 1)" class="form-control" /></div>
+                            <div class="col-md-3"><label class="form-label">Son dakika pencere</label><input type="number" min="1" step="1" name="AuctionSonDakikaPenceresiDakika" value="@(Model.AuctionSonDakikaPenceresiDakika ?? 5)" class="form-control" /></div>
+                            <div class="col-md-3"><label class="form-label">Uzatma dakika</label><input type="number" min="1" step="1" name="AuctionUzatmaDakika" value="@(Model.AuctionUzatmaDakika ?? 5)" class="form-control" /></div>
+                            <div class="col-md-3"><label class="form-label">Maks. uzatma</label><input type="number" min="0" step="1" name="AuctionMaksimumUzatmaSayisi" value="@(Model.AuctionMaksimumUzatmaSayisi ?? 3)" class="form-control" /></div>
+                            <div class="col-md-6">
+                                <label class="form-label">Hemen al fiyati (opsiyonel)</label>
+                                <input type="number" min="0" step="0.01" name="HemenAlFiyat" value="@(Model.HemenAlFiyat.HasValue && Model.HemenAlFiyat.Value > 0 ? Model.HemenAlFiyat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control" placeholder="Ornek: 4999.99" />
+                                <div class="form-text">Doldurursaniz kontenjan zorunludur. Satışlar (hemen al + kayıtlar) toplam kontenjandan duser; dolunca açık artirma otomatik biter.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @Html.Partial("_KurumIlanYayinPaketi")
+                <div class="col-12 d-flex flex-wrap align-items-start justify-content-between gap-3 mt-1">
+                    <div class="d-flex flex-wrap align-items-start gap-4">
+                        <div>
+                            <input type="hidden" name="Aktif" value="false" />
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" name="Aktif" value="true" id="ilanAktifEkle" @(Model.Aktif ? "checked" : null) />
+                                <label class="form-check-label" for="ilanAktifEkle">Aktif (sitede göster)</label>
+                            </div>
+                            <div class="form-text small text-muted mb-0" style="max-width:15rem;">İşaretliyse ilan öğrenci tarafında listelenir. Taslaktan farklıdır; yalnızca görünürlüğü kapatır.</div>
+                        </div>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" name="TaslakMi" value="true" id="ilanTaslakEkle" @(Model.TaslakMi ? "checked" : null) />
+                            <label class="form-check-label" for="ilanTaslakEkle">Taslak (yayında gösterme)</label>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a class="btn btn-outline-secondary" href="@Url.Action("KurumIlanlarim","Account")">İptal</a>
+                        <button class="btn btn-primary" type="submit">İlan oluştur</button>
+                    </div>
+                </div>
+            </div>
+    </div>
+</div>
+}
+<script type="application/json" id="urunKurumNotMap">@Html.Raw(JsonConvert.SerializeObject(Model.IzinliUrunler.ToDictionary(u => u.Id.ToString(), u => u.KurumIcinNot ?? "")))</script>
+<script>
+    (function () {
+        var radios = document.querySelectorAll(".js-sale-type");
+        var normalBlocks = document.querySelectorAll(".js-normal-only");
+        var auctionBlocks = document.querySelectorAll(".js-auction-only");
+        var normalPrice = document.querySelector(".js-normal-price");
+        var auctionReq = document.querySelectorAll(".js-auction-required");
+        var mpChk = document.querySelector(".js-marketplace-checkout");
+
+        function isAuction() {
+            var selected = document.querySelector(".js-sale-type:checked");
+            return selected && selected.value === "1";
+        }
+        function sync() {
+            var auction = isAuction();
+            normalBlocks.forEach(function (e) { e.style.display = auction ? "none" : ""; });
+            auctionBlocks.forEach(function (e) { e.style.display = auction ? "" : "none"; });
+            if (normalPrice) normalPrice.required = !auction;
+            auctionReq.forEach(function (e) { e.required = auction; });
+            if (mpChk && auction) mpChk.checked = true;
+        }
+        radios.forEach(function (r) { r.addEventListener("change", sync); });
+        sync();
+
+        var urunMapEl = document.getElementById("urunKurumNotMap");
+        var urunSelect = document.getElementById("kurumIlanUrunSelect");
+        var notWrap = document.getElementById("urunKurumNotWrap");
+        var notBody = document.getElementById("urunKurumNotBody");
+        var notMap = {};
+        try { notMap = urunMapEl ? JSON.parse(urunMapEl.textContent || "{}") : {}; } catch (e) { notMap = {}; }
+        function syncUrunKurumNot() {
+            if (!urunSelect || !notWrap || !notBody) return;
+            var id = urunSelect.value;
+            var t = (id && notMap[id]) ? String(notMap[id]) : "";
+            if (t.replace(/\s/g, "").length > 0) {
+                notBody.textContent = t;
+                notWrap.style.display = "";
+            } else {
+                notBody.textContent = "";
+                notWrap.style.display = "none";
+            }
+        }
+        if (urunSelect) {
+            urunSelect.addEventListener("change", syncUrunKurumNot);
+            syncUrunKurumNot();
+        }
+
+        var konumWrap = document.getElementById("ilanKonumSarmalayici");
+        var selIlKonum = document.getElementById("kurumKonumIl");
+        function syncIlanKonumBlok() {
+            if (!konumWrap || !urunSelect) return;
+            var opt = urunSelect.options[urunSelect.selectedIndex];
+            var online = opt && opt.getAttribute("data-online") === "1";
+            konumWrap.style.display = online ? "none" : "";
+            if (selIlKonum) selIlKonum.required = !online;
+            if (!online && window.__kurumKonumLeafletMap) {
+                setTimeout(function () { window.__kurumKonumLeafletMap.invalidateSize(); }, 250);
+            }
+        }
+        if (urunSelect) {
+            urunSelect.addEventListener("change", syncIlanKonumBlok);
+            syncIlanKonumBlok();
+        }
+    })();
+</script>
+@section styles {
+    @if (ViewBag.KonumKolonuHazir == true)
+    {
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    }
+}
+@section scripts {
+    @if (ViewBag.KonumKolonuHazir == true)
+    {
+        @Html.Partial("_KurumOrgunKonumScripts")
+    }
+}

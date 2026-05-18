@@ -1,0 +1,106 @@
+@model kursolog.Models.AuctionAdminDetailViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = "Açık Artirma Detayi";
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info" role="alert">@TempData["PersonelMesaj"]</div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card"><div class="summary-card-label">Durum</div><div class="summary-card-value">@Model.Auction.DurumText</div></div>
+        <div class="summary-card"><div class="summary-card-label">Guncel teklif</div><div class="summary-card-value">@(Model.State.GuncelTeklifTutari.HasValue ? "₺" + Model.State.GuncelTeklifTutari.Value.ToString("0.##") : "-")</div></div>
+        <div class="summary-card"><div class="summary-card-label">Katilimci</div><div class="summary-card-value">@Model.State.KatilimciSayisi</div></div>
+        <div class="summary-card"><div class="summary-card-label">Teklif</div><div class="summary-card-value">@Model.State.TeklifSayisi</div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="modüle-card mb-4">
+                <div class="card-header"><h2 class="h5 mb-0">Katilimcilar</h2></div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table data-table align-middle mb-0">
+                            <thead><tr><th>Katilim durumu</th><th>Iade</th><th>Depozito</th><th>Tarih</th><th></th></tr></thead>
+                            <tbody>
+                                @if (Model.Katilimcilar == null || Model.Katilimcilar.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-4">Katilimci yok.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model.Katilimcilar)
+                                    {
+                                        <tr>
+                                            <td>@AuctionHelper.GetKatilimDurumText(item.KatilimDurumu)</td>
+                                            <td>@AuctionHelper.GetIadeDurumText(item.IadeDurumu)</td>
+                                            <td>@(item.DepozitoOdendiMi ? "Odendi" : "Bekliyor")</td>
+                                            <td>@(item.DepozitoOdemeTarihi.HasValue ? item.DepozitoOdemeTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</td>
+                                            <td class="text-end text-muted small">Detay log kaydi gerekli</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card">
+                <div class="card-header"><h2 class="h5 mb-0">Kazananlar</h2></div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table data-table align-middle mb-0">
+                            <thead><tr><th>Sira</th><th>Katilimci</th><th>Tutar</th><th>Ek ödeme</th><th></th></tr></thead>
+                            <tbody>
+                                @if (Model.Kazananlar == null || Model.Kazananlar.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-4">Kazanan yok.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model.Kazananlar)
+                                    {
+                                        <tr>
+                                            <td>@item.SiraNo</td>
+                                            <td>@item.KullaniciAdSoyad</td>
+                                            <td>₺@item.TeklifTutari.ToString("0.##")</td>
+                                            <td>₺@item.EkÖdemeTutari.ToString("0.##")</td>
+                                            <td class="text-end">
+                                                @using (Html.BeginForm("KazananKesinlestir", "Auction", new { id = Model.Auction.AuctionId, kullaniciId = item.KullaniciId, mahsupEt = true }, FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Kesinlestir</button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="modüle-card">
+                <div class="card-header"><h2 class="h5 mb-0">Genel bilgiler</h2></div>
+                <div class="card-body">
+                    <div class="permission-meta mb-2">@Model.Auction.Baslik</div>
+                    <div class="permission-meta mb-2">Kurum: @Model.Auction.KurumAd</div>
+                    <div class="permission-meta mb-2">Depozito: ₺@Model.Auction.DepozitoTutari.ToString("0.##")</div>
+                    <div class="permission-meta mb-2">Minimum artis: ₺@Model.Auction.MinimumArtisTutari.ToString("0.##")</div>
+                    <div class="permission-meta mb-2">Bitis: @(Model.Auction.BitisTarihi.HasValue ? Model.Auction.BitisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</div>
+                    <div class="mt-3">
+                        <a href="@AuctionHelper.GetPublicUrl(Url, Model.Auction.Slug, Model.Auction.AuctionId)" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Public sayfa</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

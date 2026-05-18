@@ -1,0 +1,21 @@
+@model kursolog.Controllers.DestekTalepModel
+@using kursolog.Helpers
+@{
+    var talep = Model;
+    if (talep == null || string.IsNullOrWhiteSpace(talep.AcanEmail) || talep.AcanEmail == "-")
+    {
+        @:-
+    }
+    else
+    {
+        var acanDetay = DestekTalepLinkHelper.ResolveAcanDetay(talep);
+        if (acanDetay.Ok)
+        {
+            <a href="@Url.Action(acanDetay.Action, "Personel", new { id = acanDetay.Id })" class="link-primary">@talep.AcanEmail</a>
+        }
+        else
+        {
+            @talep.AcanEmail
+        }
+    }
+}

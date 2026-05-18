@@ -1,0 +1,317 @@
+@model List<kursolog.Controllers.KurumKursModel>
+@using System.Linq
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Kurslarım (Kurum)";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Kurs yönetimi";
+    ViewBag.KurumPageDescription = "Kurslarınızı yayın, onay, öğrenci, favori ve yorum sinyalleriyle birlikte tek ekranda takip edin.";
+    ViewBag.KurumPageKicker = "Kurs modülü";
+    var kurslar = Model ?? new List<kursolog.Controllers.KurumKursModel>();
+    var aktifKurslar = kurslar.Where(x => !x.ArsivlendiMi).ToList();
+    var arsivKurslar = kurslar.Where(x => x.ArsivlendiMi).ToList();
+    var yayında = aktifKurslar.Count(x => x.Aktif);
+    var bekleyen = aktifKurslar.Count(x => x.SonOnayDurumu == 0);
+    var arsivde = arsivKurslar.Count;
+    var soruBekleyen = kurslar.Sum(x => x.BekleyenSoruSayisi);
+    var mesajBekleyen = kurslar.Sum(x => x.OkunmamisMesajSayisi);
+    var toplamFavori = kurslar.Sum(x => x.FavoriSayisi);
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-primary">Yeni kurs ekle</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam kurs</span>
+        <p class="ogrenci-kpi-value">@kurslar.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Yayında</span>
+        <p class="ogrenci-kpi-value">@yayinda</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Onay bekleyen</span>
+        <p class="ogrenci-kpi-value">@bekleyen</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Eski kurslar</span>
+        <p class="ogrenci-kpi-value">@arsivde</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+    @if (TempData["KurumKursMesaj"] != null)
+    {
+        <div class="alert alert-info" role="alert">
+            @TempData["KurumKursMesaj"]
+        </div>
+    }
+
+    @if (kurslar.Count == 0)
+    {
+        <div class="ogrenci-empty-state">
+            <h2 class="ogrenci-empty-title">Henüz kurs eklenmedi</h2>
+            <p class="ogrenci-empty-text">İlk kursunuzu oluşturduktan sonra yayın, öğrenci ve performans sinyallerini burada goreceksiniz.</p>
+            <div class="ogrenci-inline-actions justify-content-center">
+                <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-primary">İlk kursu ekle</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        if (aktifKurslar.Count > 0)
+        {
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="ogrenci-card-title mb-1">Aktif kurslar</h2>
+                    <p class="ogrenci-card-text mb-0">Yayında olan veya yeniden onay surecini bekleyen kurslariniz.</p>
+                </div>
+            </div>
+            <div class="ogrenci-course-grid mb-4">
+                @foreach (var k in aktifKurslar)
+                {
+                    <article class="ogrenci-course-card">
+                        @if (!string.IsNullOrWhiteSpace(k.KapakGorsel))
+                        {
+                            <img src="@AppPathHelper.ResolveUrl(Url, k.KapakGorsel)" class="ogrenci-course-image" alt="@k.Ad" />
+                        }
+                        else
+                        {
+                            <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                        }
+
+                        <div class="ogrenci-course-card-body">
+                            <div class="ogrenci-course-meta">
+                                <span>@(k.Online ? "Online" : "Orgun")</span>
+                                <span>@k.Fiyat.ToString("0.##") ₺</span>
+                                <span>@k.OlusturmaTarihi.ToString("dd.MM.yyyy")</span>
+                            </div>
+                            @if (k.AcikArtirmaMi)
+                            {
+                                <div class="mb-2 d-flex flex-wrap gap-2">
+                                    <span class="badge bg-warning text-dark">Açık artırma</span>
+                                    @if (k.AuctionDurum.HasValue)
+                                    {
+                                        <span class="badge bg-light text-dark border">@AuctionHelper.GetDurumText(k.AuctionDurum.Value)</span>
+                                    }
+                                </div>
+                            }
+                            <h2 class="ogrenci-card-title">@k.Ad</h2>
+                            @if (!string.IsNullOrWhiteSpace(k.UrunAd))
+                            {
+                                <div class="small text-muted mb-1">Ürün: @k.UrunAd</div>
+                            }
+                            <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(k.KisaAciklama) ? "Kisa aciklama eklenmedi." : k.KisaAciklama)</p>
+
+                            <div class="ogrenci-summary-list">
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Yayın durumu</span>
+                                    <strong>@(k.Aktif ? "Yayinda" : "Kapali")</strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Son onay</span>
+                                    <strong>
+                                        @if (k.SonOnayDurumu == null)
+                                        {
+                                            @:-
+                                        }
+                                        else if (k.SonOnayDurumu == 0)
+                                        {
+                                            @:Beklemede
+                                        }
+                                        else if (k.SonOnayDurumu == 1)
+                                        {
+                                            @:Onaylandı
+                                        }
+                                        else
+                                        {
+                                            @:Reddedildi
+                                        }
+                                    </strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Öğrenci</span>
+                                    <strong>@k.OgrenciSayisi</strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Favori</span>
+                                    <strong>@k.FavoriSayisi</strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Yorum / puan</span>
+                                    <strong>@k.DegerlendirmeSayisi / @(k.OrtalamaPuan.HasValue ? k.OrtalamaPuan.Value.ToString("0.0") : "-")</strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Bekleyen isler</span>
+                                    <strong>@k.BekleyenSoruSayisi soru, @k.OkunmamisMesajSayisi mesaj</strong>
+                                </div>
+                                @if (k.Kontenjan.HasValue)
+                                {
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Kontenjan</span>
+                                        <strong>@k.OgrenciSayisi / @k.Kontenjan</strong>
+                                    </div>
+                                }
+                                @if (k.AcikArtirmaMi)
+                                {
+                                    <div class="ogrenci-summary-item">
+                                        <span class="ogrenci-meta-text">Teklif / depozito</span>
+                                        <strong>@(k.AuctionCurrentBid.HasValue ? "₺" + k.AuctionCurrentBid.Value.ToString("0.##") : "-") / @(k.AuctionDeposit.HasValue ? "₺" + k.AuctionDeposit.Value.ToString("0.##") : "-")</strong>
+                                    </div>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(k.SonOnayNotu))
+                            {
+                                <p class="ogrenci-card-text mt-3 mb-0"><strong>Personel notu:</strong> @k.SonOnayNotu</p>
+                            }
+
+                            <div class="ogrenci-course-actions mt-3">
+                                <a href="@Url.Action("KurumKursDetay", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                <a href="@Url.Action("KurumKursDüzenle", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                @if (k.AcikArtirmaMi && k.AuctionId.HasValue)
+                                {
+                                    <a href="@Url.Action("KurumDetay", "Auction", new { id = k.AuctionId.Value })" class="btn btn-sm btn-outline-warning">Açık artırma</a>
+                                }
+                                <a href="@Url.Action("KurumKursÖğrencileri", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Öğrenciler</a>
+                                <a href="@Url.Action("KurumKursSorular", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Sorular</a>
+                                <a href="@Url.Action("KurumKursDetay", "Account", new { id = k.Id })#performans" class="btn btn-sm btn-outline-secondary">Performans</a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        if (arsivKurslar.Count > 0)
+        {
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="ogrenci-card-title mb-1">Eski kurslar</h2>
+                    <p class="ogrenci-card-text mb-0">Yayından kaldırilan ancak öğrenci geçmişi korunan kurslariniz.</p>
+                </div>
+            </div>
+            <div class="ogrenci-course-grid">
+                @foreach (var k in arsivKurslar)
+                {
+                    <article class="ogrenci-course-card">
+                        @if (!string.IsNullOrWhiteSpace(k.KapakGorsel))
+                        {
+                            <img src="@AppPathHelper.ResolveUrl(Url, k.KapakGorsel)" class="ogrenci-course-image" alt="@k.Ad" />
+                        }
+                        else
+                        {
+                            <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs görseli</div>
+                        }
+
+                        <div class="ogrenci-course-card-body">
+                            <div class="ogrenci-course-meta">
+                                <span>@(k.Online ? "Online" : "Orgun")</span>
+                                <span>@k.Fiyat.ToString("0.##") ₺</span>
+                                <span>@k.OlusturmaTarihi.ToString("dd.MM.yyyy")</span>
+                            </div>
+                            @if (k.AcikArtirmaMi)
+                            {
+                                <div class="mb-2 d-flex flex-wrap gap-2">
+                                    <span class="badge bg-warning text-dark">Açık artırma</span>
+                                    @if (k.AuctionDurum.HasValue)
+                                    {
+                                        <span class="badge bg-light text-dark border">@AuctionHelper.GetDurumText(k.AuctionDurum.Value)</span>
+                                    }
+                                </div>
+                            }
+                            <h2 class="ogrenci-card-title">@k.Ad</h2>
+                            @if (!string.IsNullOrWhiteSpace(k.UrunAd))
+                            {
+                                <div class="small text-muted mb-1">Ürün: @k.UrunAd</div>
+                            }
+                            <div class="mb-2">
+                                <span class="badge bg-warning text-dark">Yayından kalkmis kurs</span>
+                            </div>
+                            <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(k.KisaAciklama) ? "Kisa aciklama eklenmedi." : k.KisaAciklama)</p>
+                            <div class="ogrenci-summary-list">
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Öğrenci</span>
+                                    <strong>@k.OgrenciSayisi</strong>
+                                </div>
+                                <div class="ogrenci-summary-item">
+                                    <span class="ogrenci-meta-text">Arsiv tarihi</span>
+                                    <strong>@(k.ArsivTarihi.HasValue ? k.ArsivTarihi.Value.ToString("dd.MM.yyyy") : "-")</strong>
+                                </div>
+                            </div>
+
+                            <div class="ogrenci-course-actions mt-3">
+                                <a href="@Url.Action("KurumKursDetay", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                <a href="@Url.Action("KurumKursDüzenle", "Account", new { id = k.Id })" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                @if (k.AcikArtirmaMi && k.AuctionId.HasValue)
+                                {
+                                    <a href="@Url.Action("KurumDetay", "Auction", new { id = k.AuctionId.Value })" class="btn btn-sm btn-outline-warning">Açık artırma</a>
+                                }
+                                @if (k.SonOnayDurumu != 0)
+                                {
+                                    using (Html.BeginForm("KurumKursYayinTalepEt", "Account", new { id = k.Id }, FormMethod.Post, new { @class = "m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Tekrar yayına hazirla</button>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Yonetsel özet</span>
+            <h2 class="ogrenci-card-title">Bugunku durum</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Toplam kurs</span>
+                    <strong>@kurslar.Count</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Yayında</span>
+                    <strong>@yayinda</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Onay bekleyen</span>
+                    <strong>@bekleyen</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Eski kurslar</span>
+                    <strong>@arsivde</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Bekleyen sorular</span>
+                    <strong>@soruBekleyen</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Okunmamis mesajlar</span>
+                    <strong>@mesajBekleyen</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Toplam favori</span>
+                    <strong>@toplamFavori</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Onerilen akis</span>
+            <h2 class="ogrenci-card-title">Daha hızlı yönetim icin</h2>
+            <ul class="ogrenci-list mb-0">
+                <li>Onay bekleyen veya reddedilen kurslari once detay ekranindan kontrol edin.</li>
+                <li>Bekleyen soru ve mesajlari olan kurslara oncelik verin.</li>
+                <li>Favori ve yorum sayisi yukselen kurslari performans ekranindan ayrica takip edin.</li>
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,108 @@
+@model kursolog.Controllers.OdemeListViewModel
+@{
+    ViewBag.Title = "Ödemeler";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+}
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Sipariş</div>
+            <div class="summary-card-value">@Model.ToplamSiparis</div>
+            <div class="summary-card-note">Filtreye göre listelenen siparişler.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Ödenen toplam</div>
+            <div class="summary-card-value">@Model.OdenenTutar.ToString("0.##") ₺</div>
+            <div class="summary-card-note">Durumu ödendi olan siparişler.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Bekleyen</div>
+            <div class="summary-card-value">@Model.BekleyenSiparis</div>
+            <div class="summary-card-note">Henüz sonuçlanmamış siparişler.</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        @using (Html.BeginForm("Odemeler", "Personel", FormMethod.Get))
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small">Arama</label>
+                    <input class="form-control" name="q" value="@Model.AramaMetni" placeholder="Sipariş no veya kullanıcı e-postası" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Durum</label>
+                    <select class="form-select" name="durum">
+                        <option value="">Tümü</option>
+                        <option value="0" @(Model.Durum.HasValue && Model.Durum.Value == 0 ? "selected" : "")>Beklemede</option>
+                        <option value="1" @(Model.Durum.HasValue && Model.Durum.Value == 1 ? "selected" : "")>Ödendi</option>
+                        <option value="2" @(Model.Durum.HasValue && Model.Durum.Value == 2 ? "selected" : "")>İptal</option>
+                        <option value="3" @(Model.Durum.HasValue && Model.Durum.Value == 3 ? "selected" : "")>İade</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Başlangıç</label>
+                    <input class="form-control" type="date" name="baslangic" value="@Model.Baslangic" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small">Bitiş</label>
+                    <input class="form-control" type="date" name="bitis" value="@Model.Bitis" />
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button class="btn btn-primary w-100" type="submit">Filtrele</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Odemeler", "Personel")">Temizle</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="card module-card">
+        <div class="card-header">
+            <h2 class="h5 mb-1">Ödeme Kayıtları</h2>
+            <p class="small text-muted mb-0">Tarih ve durum filtreleri ile sipariş operasyonunu daraltın.</p>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Odemeler.Count == 0)
+            {
+                <div class="p-3">
+                    <div class="empty-state">Filtreye uygun ödeme bulunamadı.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table data-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Sipariş</th>
+                                <th>Kullanıcı</th>
+                                <th>Tutar</th>
+                                <th>Durum</th>
+                                <th>Tarih</th>
+                                <th class="text-end">Detay</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.Odemeler)
+                            {
+                                <tr>
+                                    <td><strong>#@o.Id</strong></td>
+                                    <td>@o.KullaniciEmail</td>
+                                    <td>₺@o.ToplamTutar.ToString("0.##")</td>
+                                    <td>
+                                        <span class="soft-badge @(o.Durum == 1 ? "soft-badge-green" : o.Durum == 0 ? "soft-badge-yellow" : "soft-badge-red")">
+                                            @(o.Durum == 1 ? "Ödendi" : o.Durum == 2 ? "İptal" : o.Durum == 3 ? "İade" : "Beklemede")
+                                        </span>
+                                    </td>
+                                    <td>@o.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="@Url.Action("OdemeDetay", "Personel", new { id = o.Id })">Aç</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

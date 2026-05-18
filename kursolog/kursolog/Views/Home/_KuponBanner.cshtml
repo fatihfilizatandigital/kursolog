@@ -1,0 +1,24 @@
+@model kursolog.Helpers.KuponOzet
+@{
+    if (Model == null) { return; }
+}
+
+<div class="alert mb-3 d-flex align-items-center gap-3"
+     style="background:linear-gradient(135deg,#faf8ff,#f1ebff);border:1px solid #ddd0ff;color:#4c1d95;border-radius:14px;">
+    <div style="font-size:1.6rem;">%</div>
+    <div class="flex-grow-1">
+        <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.04em;color:#6941c6;">Sepetinizde indirim hazir</div>
+        <div style="font-weight:700;">@Model.BannerGosterimMetni</div>
+        <div class="small text-muted">
+            Kod: <code>@Model.Kod</code>
+            @if (Model.BitisUtc.HasValue)
+            {
+                <span> - Son: @Model.BitisUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex flex-column gap-1 align-items-end">
+        <span class="badge bg-primary">@Model.IndirimMetni</span>
+        <a href="@Url.Action("Kuponlarim", "Account")" class="small">Kuponlarim</a>
+    </div>
+</div>

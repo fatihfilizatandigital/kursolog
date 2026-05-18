@@ -1,0 +1,683 @@
+@{
+    ViewBag.Title = "Kurum - Kurs Ekle";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    var acikArtirmaHazir = (ViewBag.AcikArtirmaHazir as bool?) ?? false;
+    var kategoriler = ViewBag.Kategoriler as List<kursolog.Models.KategoriItem> ?? new List<kursolog.Models.KategoriItem>();
+    var ustKategoriler = kategoriler.Where(k => !k.UstKategoriId.HasValue).OrderBy(k => k.Sira).ToList();
+    var altKategoriler = kategoriler.Where(k => k.UstKategoriId.HasValue).ToList();
+    var hazirKonumVar = (ViewBag.HazirKurumKonumVar as bool?) ?? false;
+    var formAd = ViewBag.FormAd as string ?? "";
+    var formKisaAciklama = ViewBag.FormKisaAciklama as string ?? "";
+    var formAciklama = ViewBag.FormAciklama as string ?? "";
+    var formFiyat = ViewBag.FormFiyat as decimal?;
+    var formOnline = (ViewBag.FormOnline as bool?) ?? true;
+    var formAcikArtirmaMi = (ViewBag.FormAcikArtirmaMi as bool?) ?? false;
+    var formKategoriIds = ViewBag.FormKategoriIds as List<int> ?? new List<int>();
+    var formKonumAdres = ViewBag.FormKonumAdres as string ?? "";
+    var formKonumEnlem = ViewBag.FormKonumEnlem as string ?? "";
+    var formKonumBoylam = ViewBag.FormKonumBoylam as string ?? "";
+    var formVarsayilanKonumuKaydet = (ViewBag.FormVarsayilanKonumuKaydet as bool?) ?? false;
+    var formAcikArtirmaBaslangic = ViewBag.FormAcikArtirmaBaslangic as string ?? "";
+    var formAcikArtirmaBitis = ViewBag.FormAcikArtirmaBitis as string ?? "";
+    var formAcikArtirmaAciklanma = ViewBag.FormAcikArtirmaAciklanma as string ?? "";
+    var formAcikArtirmaBaslangicTeklif = ViewBag.FormAcikArtirmaBaslangicTeklif as decimal?;
+    var formAcikArtirmaMinimumArtis = ViewBag.FormAcikArtirmaMinimumArtis as decimal?;
+    var formAcikArtirmaDepozito = ViewBag.FormAcikArtirmaDepozito as decimal?;
+    var formAcikArtirmaKazananSayisi = ViewBag.FormAcikArtirmaKazananSayisi as int?;
+    var formAcikArtirmaSonDakikaPenceresiDakika = ViewBag.FormAcikArtirmaSonDakikaPenceresiDakika as int?;
+    var formAcikArtirmaUzatmaDakika = ViewBag.FormAcikArtirmaUzatmaDakika as int?;
+    var formAcikArtirmaMaksimumUzatmaSayisi = ViewBag.FormAcikArtirmaMaksimumUzatmaSayisi as int?;
+    var kurumUrunler = ViewBag.KurumUrunler as List<kursolog.Controllers.KurumUrunModel> ?? new List<kursolog.Controllers.KurumUrunModel>();
+    var formUrunId = ViewBag.FormUrunId as int?;
+    var formKontenjan = ViewBag.FormKontenjan as int?;
+    var formIlanBaslangicTarihi = ViewBag.FormIlanBaslangicTarihi as string ?? "";
+    var formIlanBitisTarihi = ViewBag.FormIlanBitisTarihi as string ?? "";
+    var formIlanEkAciklama = ViewBag.FormIlanEkAciklama as string ?? "";
+}
+
+<style>
+    /* İki sütun: sol form, sağ önizleme */
+    .kurs-ekle-wrap { align-items: start; }
+    .kurs-ekle-form { max-width: 100%; }
+    .kurs-ekle-preview-col {
+        position: sticky;
+        top: 1rem;
+    }
+    .preview-panel {
+        background: #f8f7fc;
+        border: 1px solid #e8e6f0;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+    .preview-panel-title { font-size: 0.8rem; font-weight: 600; color: #5a2d82; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 0.75rem; }
+
+    /* Form bölümleri */
+    .form-section-title { font-size: 0.95rem; font-weight: 600; color: #5a2d82; margin-bottom: 0.5rem; padding-bottom: 0.35rem; border-bottom: 2px solid rgba(90, 45, 130, 0.15); }
+    .form-section-desc { font-size: 0.85rem; color: #6c757d; margin-bottom: 1rem; }
+    .form-label { font-weight: 500; color: #333; }
+    .form-control:focus { border-color: #8a2be2; box-shadow: 0 0 0 0.2rem rgba(138, 43, 226, 0.15); }
+
+    /* Kategoriler: açılır/kapanır alan */
+    .kategori-toggle-wrap {
+        background: #f0eefa;
+        border: 1px solid #d4cfeb;
+        border-radius: 10px;
+        padding: 0.6rem 1rem;
+        margin-bottom: 0.5rem;
+    }
+    .kategori-toggle-btn {
+        background: none;
+        border: none;
+        color: #5a2d82;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        padding: 0.25rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        text-align: left;
+    }
+    .kategori-toggle-btn:hover { color: #3d1f59; }
+    .kategori-toggle-btn .bi { transition: transform 0.2s; }
+    .kategori-toggle-btn[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
+    .kategori-collapse-inner {
+        max-height: 280px;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+    .kategori-ust-wrap {
+        background: #fff;
+        border: 1px solid #e8e6f0;
+        border-radius: 8px;
+        padding: 0.6rem 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+    .kategori-ust-baslik { font-weight: 600; color: #3d3a4a; font-size: 0.85rem; margin-bottom: 0.4rem; }
+    .kategori-check-wrap { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+    .kategori-check-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .kategori-check-item input[type="checkbox"] { margin: 0; cursor: pointer; accent-color: #8a2be2; }
+    .kategori-check-item label { margin: 0; cursor: pointer; font-size: 0.8rem; color: #444; }
+
+    /* Upload alanları (formda kompakt) */
+    .upload-box {
+        border: 2px dashed #d4cfeb;
+        border-radius: 10px;
+        padding: 0.75rem;
+        background: #faf9ff;
+        text-align: center;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-box:hover { border-color: #8a2be2; background: #f5f2ff; }
+    .upload-box .form-control { font-size: 0.85rem; }
+    .upload-help { font-size: 0.8rem; color: #6c757d; margin-top: 0.45rem; }
+    .upload-error { display: none; margin-top: 0.5rem; font-size: 0.82rem; color: #b42318; }
+    .upload-error.show { display: block; }
+
+    /* Kategori etiketleri + kurum + online satırı */
+    .kategori-etiketler-satır { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-bottom: 1rem; padding: 0.6rem 0; border-bottom: 1px solid #e8e6f0; }
+    .kategori-etiketleri { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .kategori-etiket { font-size: 0.75rem; padding: 0.2rem 0.5rem; background: #e8e6f0; color: #5a2d82; border-radius: 6px; }
+    .kategori-kurum-ayrac { width: 1px; height: 1.2rem; background: #d4cfeb; }
+    .kategori-kurum-ad { font-size: 0.85rem; color: #555; font-weight: 500; }
+    .online-orgun-wrap { display: flex; gap: 0.75rem; align-items: center; }
+    .online-orgun-wrap label { margin: 0; font-size: 0.85rem; cursor: pointer; font-weight: 500; color: #333; }
+
+    /* Sağ panel: ana sayfa kartı önizleme - ana sayfa kartıyla aynı genişlik hissi */
+    .preview-card-wrap { max-width: 260px; margin: 0 auto; }
+    .preview-card-wrap .card-kurs { margin-bottom: 0; }
+    .preview-card-wrap .card-img-top {
+        height: 140px;
+        background: linear-gradient(135deg, #6b4c9a, #8a2be2);
+        position: relative;
+        overflow: hidden;
+    }
+    .preview-card-wrap .card-img-top img.preview-kapak-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+    }
+    .preview-card-wrap .card-img-top .preview-kapak-placeholder {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255,255,255,0.8);
+        font-size: 0.8rem;
+    }
+    .preview-card-wrap .card-body { padding: 0.75rem; }
+    .preview-card-wrap .card-title { font-size: 0.95rem; }
+    .preview-card-wrap .card-text { font-size: 0.8rem; }
+    .preview-card-wrap .btn-sepete { font-size: 0.8rem; padding: 0.35rem 0.5rem; }
+
+    /* Detay galerisi önizleme */
+    .detay-galeri-preview { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .detay-galeri-preview .galeri-thumb-wrap {
+        width: 72px; height: 48px; border-radius: 6px; overflow: hidden; border: 1px solid #e2e0ea; background: #e8e6f0;
+        display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: #999;
+    }
+    .detay-galeri-preview .galeri-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .detay-galeri-preview .galeri-thumb-wrap .galeri-empty-num { display: block; }
+    .detay-galeri-preview .galeri-thumb-wrap.has-img .galeri-empty-num { display: none; }
+    .kurum-konum-map { height: 280px; min-height: 220px; z-index: 1; }
+    .konum-hazir-kutu {
+        background: #f7f4ff;
+        border: 1px solid #ddd2f7;
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 1rem;
+    }
+    .auction-box {
+        border: 1px solid #ddd2f7;
+        border-radius: 12px;
+        background: #fbf9ff;
+        padding: 1rem;
+    }
+    .auction-box.is-active {
+        border-color: #8a2be2;
+        background: #f7f1ff;
+    }
+    .auction-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 0.9rem;
+    }
+    .auction-mini-note {
+        font-size: 0.78rem;
+        color: #6c757d;
+    }
+    .sale-type-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+    }
+    .sale-type-card {
+        border: 1px solid #ddd2f7;
+        border-radius: 12px;
+        padding: 1rem;
+        background: #fbf9ff;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+    .sale-type-card.is-active {
+        border-color: #8a2be2;
+        background: #f7f1ff;
+        box-shadow: 0 0 0 0.15rem rgba(138, 43, 226, 0.08);
+    }
+    .sale-type-card input {
+        margin-right: 0.5rem;
+    }
+    .sale-type-title {
+        font-weight: 700;
+        color: #3d1f59;
+    }
+    .sale-type-note {
+        font-size: 0.82rem;
+        color: #6c757d;
+        margin-top: 0.35rem;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="row kurs-ekle-wrap">
+        <!-- Sol: Geniş form -->
+        <div class="col-lg-8 kurs-ekle-form">
+            <h1 class="h4 mb-3">Yeni Kurs Ekle</h1>
+
+            @if (TempData["KurumKursMesaj"] != null)
+            {
+                <div class="alert alert-info" role="alert">@TempData["KurumKursMesaj"]</div>
+            }
+            <div class="alert alert-danger d-none" id="dosyaYuklemeHataAlani" role="alert"></div>
+
+            @using (Html.BeginForm("KurumKursEkle", "Account", FormMethod.Post, new { @class = "login-form", enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="mb-4">
+                    <h2 class="form-section-title">Temel Bilgiler</h2>
+                    <p class="form-section-desc">Once kurs tipini seçin. Alanlar seçiminize gore otomatik degisir.</p>
+                    @if (acikArtirmaHazir)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Kurs tipi <span class="text-danger">*</span></label>
+                            <div class="sale-type-grid">
+                                <label class="sale-type-card @(!formAcikArtirmaMi ? "is-active" : "")" id="saleTypeNormalCard">
+                                    <input type="radio" name="acikArtirmaKursu" value="false" @(!formAcikArtirmaMi ? "checked=\"checked\"" : null) />
+                                    <span class="sale-type-title">Normal kurs</span>
+                                    <div class="sale-type-note">Standart fiyat ile satin alinir ve sepete eklenir.</div>
+                                </label>
+                                <label class="sale-type-card @(formAcikArtirmaMi ? "is-active" : "")" id="saleTypeAuctionCard">
+                                    <input type="radio" name="acikArtirmaKursu" value="true" @(formAcikArtirmaMi ? "checked=\"checked\"" : null) />
+                                    <span class="sale-type-title">Açık artırma kursu</span>
+                                    <div class="sale-type-note">Depozito, canli teklif ve kazanan kurallari ile yayınlanir.</div>
+                                </label>
+                            </div>
+                        </div>
+                    }
+                    <div class="mb-3">
+                        <label for="ad" class="form-label">Kurs Adı <span class="text-danger">*</span></label>
+                        <input type="text" id="ad" name="ad" class="form-control" placeholder="Örn: Başlangıç Seviye C#" value="@formAd" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="urunId" class="form-label">Ürün şablonu (opsiyonel)</label>
+                        <select id="urunId" name="urunId" class="form-select">
+                            <option value="">Manuel yeni ilan oluştur</option>
+                            @foreach (var urun in kurumUrunler.Where(x => x.Aktif))
+                            {
+                                <option value="@urun.Id" data-urun-ad="@urun.Ad" data-urun-kisa="@urun.KisaAciklama" data-urun-aciklama="@urun.Aciklama" data-urun-fiyat="@(urun.Fiyat.HasValue ? urun.Fiyat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" @(formUrunId == urun.Id ? "selected=\"selected\"" : null)>@urun.Ad</option>
+                            }
+                        </select>
+                        <div class="form-text">Aynı ürünü farklı dönemlerde tekrar ilanlamak için önce ürün seçin; alanlar otomatik dolar.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kisaAciklama" class="form-label">Kısa Açıklama</label>
+                        <textarea id="kisaAciklama" name="kisaAciklama" class="form-control" rows="2" placeholder="Liste ve kartlarda görünür">@formKisaAciklama</textarea>
+                    </div>
+                    <div class="kategori-etiketler-satir">
+                        <div class="kategori-etiketleri" id="kategoriEtiketleri"></div>
+                        <span class="kategori-kurum-ayrac"></span>
+                        <span class="kategori-kurum-ad">@(ViewBag.KurumAd ?? "Kurum")</span>
+                        <span class="kategori-kurum-ayrac"></span>
+                        <div class="online-orgun-wrap">
+                            <label><input type="radio" name="online" value="true" @(formOnline ? "checked=\"checked\"" : null) /> Online</label>
+                            <label><input type="radio" name="online" value="false" @(!formOnline ? "checked=\"checked\"" : null) /> Örgün</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="aciklama" class="form-label">Açıklama (Detay sayfası)</label>
+                        <textarea id="aciklama" name="aciklama" class="form-control" rows="3" placeholder="Kurs detay sayfasında gösterilecek uzun açıklama">@formAciklama</textarea>
+                    </div>
+                    <div class="mb-3" id="normalPriceField" style="display:@(formAcikArtirmaMi ? "none" : "block");">
+                        <label for="fiyat" class="form-label">Fiyat (₺) <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0" id="fiyat" name="fiyat" class="form-control" placeholder="499.90" value="@(formFiyat.HasValue ? formFiyat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" @(!formAcikArtirmaMi ? "required=\"required\"" : null) />
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label for="kontenjan" class="form-label">Kontenjan</label>
+                            <input type="number" min="1" id="kontenjan" name="kontenjan" class="form-control" value="@(formKontenjan.HasValue ? formKontenjan.Value.ToString() : "")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ilanBaslangicTarihi" class="form-label">İlan başlangıcı</label>
+                            <input type="datetime-local" id="ilanBaslangicTarihi" name="ilanBaslangicTarihi" class="form-control" value="@formIlanBaslangicTarihi" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ilanBitisTarihi" class="form-label">İlan bitişi</label>
+                            <input type="datetime-local" id="ilanBitisTarihi" name="ilanBitisTarihi" class="form-control" value="@formIlanBitisTarihi" />
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label for="ilanEkAciklama" class="form-label">İlan özel aciklama</label>
+                        <textarea id="ilanEkAciklama" name="ilanEkAciklama" class="form-control" rows="2">@formIlanEkAciklama</textarea>
+                    </div>
+                </div>
+
+                <div class="mb-4" id="konumOrgumBlok" style="display: @(formOnline ? "none" : "block");">
+                    <h2 class="form-section-title">Örgün ders yeri</h2>
+                    <p class="form-section-desc">İl listeden seçilir. İlçe otomatik getirilmeye çalışılır, gerekirse listeden düzeltilebilir. İsterseniz kurum için hazır bir konum kaydedip sonraki kurslarda tek tuşla kullanabilirsiniz.</p>
+                    @if (hazirKonumVar)
+                    {
+                        <div class="konum-hazir-kutu">
+                            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                                <div>
+                                    <strong>Hazır kurum konumu kayıtlı</strong>
+                                    <div class="small text-muted">@ViewBag.HazirKurumKonumSehir @(!string.IsNullOrWhiteSpace(ViewBag.HazirKurumKonumIlce as string) ? "/ " + (string)ViewBag.HazirKurumKonumIlce : "")</div>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="kurumHazirKonumUygula">Hazır kurum konumunu kullan</button>
+                            </div>
+                        </div>
+                    }
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label for="kurumKonumIl" class="form-label">İl <span class="text-danger">*</span></label>
+                            <select class="form-select" id="kurumKonumIl" name="konumSehir" data-kurum-konum-il="1">
+                                <option value="">Yükleniyor…</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="kurumKonumIlce" class="form-label">İlçe</label>
+                            <select class="form-select" id="kurumKonumIlce" name="konumIlce" data-kurum-konum-ilce="1">
+                                <option value="">Önce il seçin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="konumAdres" class="form-label">Adres (cadde, bina, kat)</label>
+                            <input type="text" class="form-control" id="konumAdres" name="konumAdres" maxlength="500" value="@formKonumAdres" autocomplete="street-address" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label d-block">Haritada konum</label>
+                            <div id="kurumKonumMap" class="rounded border kurum-konum-map"></div>
+                            <input type="hidden" name="konumEnlem" id="kurumKonumEnlem" value="@formKonumEnlem" />
+                            <input type="hidden" name="konumBoylam" id="kurumKonumBoylam" value="@formKonumBoylam" />
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="kurumKonumMyLoc">Konumumu kullan</button>
+                                <span class="small text-muted" id="kurumKonumHint"></span>
+                            </div>
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" value="true" id="varsayilanKonumuKaydet" name="varsayilanKonumuKaydet" @(formVarsayilanKonumuKaydet ? "checked=\"checked\"" : null) />
+                                <label class="form-check-label" for="varsayilanKonumuKaydet">Bu konumu kurumun hazır konumu olarak kaydet</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="form-section-title">Kategoriler</h2>
+                    <p class="form-section-desc">Alt kategorileri seçin. Üst kategoriler otomatik olarak atanır; ayrıca seçmeniz gerekmez.</p>
+                    <div class="kategori-toggle-wrap">
+                        <button type="button" class="kategori-toggle-btn" data-bs-toggle="collapse" data-bs-target="#kategoriCollapse" aria-expanded="false" aria-controls="kategoriCollapse" id="kategoriToggleBtn">
+                            <svg class="bi bi-chevron-down" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/></svg>
+                            <span id="kategoriToggleText">Kategorileri seçmek için tıklayın</span>
+                            <span class="ms-auto small text-muted" id="kategoriSeçimSayisi"></span>
+                        </button>
+                    </div>
+                    <div class="collapse" id="kategoriCollapse">
+                        <div class="kategori-collapse-inner">
+                            @foreach (var ust in ustKategoriler)
+                            {
+                                var altlar = altKategoriler.Where(a => a.UstKategoriId == ust.Id).OrderBy(a => a.Sira).ToList();
+                                <div class="kategori-ust-wrap">
+                                    <div class="kategori-ust-baslik">@ust.Ad</div>
+                                    <div class="kategori-check-wrap">
+                                        @if (altlar.Count == 0)
+                                        {
+                                            <div class="kategori-check-item">
+                                                <input type="checkbox" class="form-check-input" name="kategoriIds" value="@ust.Id" id="kat_@ust.Id" @(formKategoriIds.Contains(ust.Id) ? "checked=\"checked\"" : null) data-kategori-ad="@ust.Ad" data-kategori-level="ust" />
+                                                <label class="form-check-label" for="kat_@ust.Id">@ust.Ad</label>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            foreach (var alt in altlar)
+                                            {
+                                                <div class="kategori-check-item">
+                                                    <input type="checkbox" class="form-check-input" name="kategoriIds" value="@alt.Id" id="kat_@alt.Id" @(formKategoriIds.Contains(alt.Id) ? "checked=\"checked\"" : null) data-kategori-ad="@alt.Ad" data-parent-id="@ust.Id" data-parent-name="@ust.Ad" data-kategori-level="alt" />
+                                                    <label class="form-check-label" for="kat_@alt.Id">@alt.Ad</label>
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="form-section-title">Kapak Fotoğrafı / Kurs Logosu <span class="text-danger">*</span></h2>
+                    <p class="form-section-desc">Ana sayfa, kartlar ve kursun ana görselinde aynı dosya kullanılır. Önerilen: 400×250 px.</p>
+                    <div class="upload-box">
+                        <input type="file" name="kapakGorsel" id="kapakGorsel" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" required data-max-file-size="5242880" />
+                        <div class="upload-help">Maksimum dosya boyutu: 5 MB. Desteklenen formatlar: JPG, PNG, GIF, WEBP.</div>
+                        <div class="upload-error" data-upload-error-for="kapakGorsel"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="form-section-title">Ek Görseller (Detay galerisi)</h2>
+                    <p class="form-section-desc">İsteğe bağlı, en fazla 5 adet. Her dosya en fazla 5 MB olabilir.</p>
+                    <div class="row g-2">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <div class="col-6 col-md-4">
+                                <label class="small text-muted">Ek @i</label>
+                                <input type="file" name="gorsel@(i)" id="gorsel@(i)" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.gif,.webp" data-max-file-size="5242880" />
+                                <div class="upload-error" data-upload-error-for="gorsel@(i)"></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                if (acikArtirmaHazir)
+                {
+                    <div class="mb-4">
+                        <h2 class="form-section-title">Açık artırma ayarlari</h2>
+                        <p class="form-section-desc">Bu kursu standart satin alma yerine canli teklif akisi ile yayınlamak için ayarlari doldürün.</p>
+                        <div class="auction-box @(formAcikArtirmaMi ? "is-active" : "")" id="auctionBox">
+                            <div class="auction-mini-note mb-3">Açık artırma secildiginde öğrenci sepete ekleme yerine depozito odeyip teklif verir.</div>
+                            <div id="auctionFields" style="display:@(formAcikArtirmaMi ? "block" : "none");">
+                                <div class="auction-grid mb-3">
+                                    <div>
+                                        <label for="acikArtirmaBaslangic" class="form-label">Başlangic zamani</label>
+                                        <input type="datetime-local" id="acikArtirmaBaslangic" name="acikArtirmaBaslangic" class="form-control" value="@formAcikArtirmaBaslangic" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaBitis" class="form-label">Bitis zamani</label>
+                                        <input type="datetime-local" id="acikArtirmaBitis" name="acikArtirmaBitis" class="form-control" value="@formAcikArtirmaBitis" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaAciklanma" class="form-label">Kazanan aciklanma zamani</label>
+                                        <input type="datetime-local" id="acikArtirmaAciklanma" name="acikArtirmaAciklanma" class="form-control" value="@formAcikArtirmaAciklanma" />
+                                    </div>
+                                </div>
+                                <div class="auction-grid">
+                                    <div>
+                                        <label for="acikArtirmaBaslangicTeklif" class="form-label">Başlangic teklif tutari</label>
+                                        <input type="number" min="0" step="0.01" id="acikArtirmaBaslangicTeklif" name="acikArtirmaBaslangicTeklif" class="form-control" placeholder="0.00" value="@(formAcikArtirmaBaslangicTeklif.HasValue ? formAcikArtirmaBaslangicTeklif.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaMinimumArtis" class="form-label">Minimum artis</label>
+                                        <input type="number" min="1" step="0.01" id="acikArtirmaMinimumArtis" name="acikArtirmaMinimumArtis" class="form-control" value="@((formAcikArtirmaMinimumArtis ?? 1).ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaDepozito" class="form-label">Depozito</label>
+                                        <input type="number" min="0" step="0.01" id="acikArtirmaDepozito" name="acikArtirmaDepozito" class="form-control" value="@((formAcikArtirmaDepozito ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaKazananSayisi" class="form-label">Kazanan sayisi</label>
+                                        <input type="number" min="1" step="1" id="acikArtirmaKazananSayisi" name="acikArtirmaKazananSayisi" class="form-control" value="@(formAcikArtirmaKazananSayisi ?? 1)" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaSonDakikaPenceresiDakika" class="form-label">Son dakika penceresi</label>
+                                        <input type="number" min="1" step="1" id="acikArtirmaSonDakikaPenceresiDakika" name="acikArtirmaSonDakikaPenceresiDakika" class="form-control" value="@(formAcikArtirmaSonDakikaPenceresiDakika ?? 5)" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaUzatmaDakika" class="form-label">Uzatma suresi</label>
+                                        <input type="number" min="1" step="1" id="acikArtirmaUzatmaDakika" name="acikArtirmaUzatmaDakika" class="form-control" value="@(formAcikArtirmaUzatmaDakika ?? 5)" />
+                                    </div>
+                                    <div>
+                                        <label for="acikArtirmaMaksimumUzatmaSayisi" class="form-label">Maksimum uzatma sayisi</label>
+                                        <input type="number" min="0" step="1" id="acikArtirmaMaksimumUzatmaSayisi" name="acikArtirmaMaksimumUzatmaSayisi" class="form-control" value="@(formAcikArtirmaMaksimumUzatmaSayisi ?? 3)" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <hr class="my-4" />
+                <button type="submit" class="btn btn-login w-100">Kursu Kaydet</button>
+            }
+
+            <p class="login-footer-text mt-3 mb-0">
+                <a href="@Url.Action("KurumKurslarim", "Account")" class="login-link">← Kurs listesine dön</a>
+            </p>
+        </div>
+
+        <!-- Sağ: Canlı önizleme -->
+        <div class="col-lg-4 mt-4 mt-lg-0 kurs-ekle-preview-col">
+            <div class="preview-panel">
+                <div class="preview-panel-title">Ana sayfada görünüm</div>
+                <p class="small text-muted mb-2">Kart, liste ve ana sayfada böyle görünecek.</p>
+                <div class="preview-card-wrap">
+                    <div class="card card-kurs h-100">
+                        <div class="card-img-top" id="previewKapakWrap">
+                            <img id="previewKapakImg" src="" alt="" class="preview-kapak-img" />
+                                <div id="previewKapakPlaceholder" class="preview-kapak-placeholder">Kapak / logo</div>
+                        </div>
+                        <div class="card-body">
+                            <span class="badge badge-online mb-2" id="previewBadge">Online</span>
+                            <h5 class="card-title" id="previewAd">Kurs adı</h5>
+                            <p class="card-text small text-muted" id="previewKisa">Kısa açıklama</p>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="rating">★ 4.9</span>
+                                <span class="price" id="previewFiyat">₺0</span>
+                            </div>
+                            <a href="#" class="btn btn-sepete btn-sm w-100">Sepete Ekle</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="preview-panel-title">Detay sayfası galerisi</div>
+                <p class="small text-muted mb-2">Eklediğiniz ek görseller detay sayfasında böyle görünecek.</p>
+                <div class="detay-galeri-preview" id="detayGaleriPreview">
+                    @for (var j = 1; j <= 5; j++)
+                    {
+                        <div class="galeri-thumb-wrap" id="galeriWrap@(j)">
+                            <span class="galeri-empty-num">@j</span>
+                            <img id="galeriThumb@(j)" src="" alt="" style="display: none;" />
+                        </div>
+                    }
+                </div>
+            </div>
+            @if (acikArtirmaHazir)
+            {
+                <div class="preview-panel">
+                    <div class="preview-panel-title">Açık artırma önizleme</div>
+                    <div class="small text-muted mb-2" id="auctionPreviewMode">Standart satin alma kursu olarak yayınlanacak.</div>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Başlangic teklif</span>
+                            <strong id="auctionPreviewOpening">-</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Minimum artis</span>
+                            <strong id="auctionPreviewIncrement">-</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Depozito</span>
+                            <strong id="auctionPreviewDeposit">-</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Kazanan</span>
+                            <strong id="auctionPreviewWinners">-</strong>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+}
+
+@section scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="@Url.Content("~/Scripts/kurum-orgun-konum.js")"></script>
+    <script>
+        (function () {
+            function syncOrgumKonum() {
+                var orgun = document.querySelector('input[name="online"][value="false"]');
+                var blok = document.getElementById('konumOrgumBlok');
+                var selIl = document.getElementById('kurumKonumIl');
+                if (!blok || !orgun) return;
+                var show = orgun.checked;
+                blok.style.display = show ? 'block' : 'none';
+                if (selIl) selIl.required = show;
+                if (show && window.__kurumKonumLeafletMap) {
+                    setTimeout(function () { window.__kurumKonumLeafletMap.invalidateSize(); }, 250);
+                }
+            }
+            document.querySelectorAll('input[name="online"]').forEach(function (r) {
+                r.addEventListener('change', syncOrgumKonum);
+            });
+            syncOrgumKonum();
+        })();
+        (function () {
+            var saleTypeInputs = document.querySelectorAll('input[name="acikArtirmaKursu"]');
+            var normalCard = document.getElementById('saleTypeNormalCard');
+            var auctionCard = document.getElementById('saleTypeAuctionCard');
+            var normalPriceField = document.getElementById('normalPriceField');
+            var normalPriceInput = document.getElementById('fiyat');
+            var box = document.getElementById('auctionBox');
+            var fields = document.getElementById('auctionFields');
+            var previewMode = document.getElementById('auctionPreviewMode');
+            var previewOpening = document.getElementById('auctionPreviewOpening');
+            var previewIncrement = document.getElementById('auctionPreviewIncrement');
+            var previewDeposit = document.getElementById('auctionPreviewDeposit');
+            var previewWinners = document.getElementById('auctionPreviewWinners');
+
+            function isAuctionSelected() {
+                for (var i = 0; i < saleTypeInputs.length; i++) {
+                    if (saleTypeInputs[i].checked) {
+                        return saleTypeInputs[i].value === 'true';
+                    }
+                }
+                return false;
+            }
+
+            function syncAuction() {
+                if (!box || !fields) return;
+                var active = isAuctionSelected();
+                fields.style.display = active ? 'block' : 'none';
+                box.classList.toggle('is-active', active);
+                if (normalPriceField) normalPriceField.style.display = active ? 'none' : 'block';
+                if (normalPriceInput) normalPriceInput.required = !active;
+                if (normalCard) normalCard.classList.toggle('is-active', !active);
+                if (auctionCard) auctionCard.classList.toggle('is-active', active);
+                if (previewMode) {
+                    previewMode.textContent = active
+                        ? 'Bu kurs açık artirma olarak yayınlanacak; öğrenciler depozito odeyip canli teklif verecek.'
+                        : 'Standart satin alma kursu olarak yayınlanacak.';
+                }
+                if (previewOpening) previewOpening.textContent = active ? '₺' + (document.getElementById('acikArtirmaBaslangicTeklif').value || '0') : '-';
+                if (previewIncrement) previewIncrement.textContent = active ? '₺' + (document.getElementById('acikArtirmaMinimumArtis').value || '1') : '-';
+                if (previewDeposit) previewDeposit.textContent = active ? '₺' + (document.getElementById('acikArtirmaDepozito').value || '0') : '-';
+                if (previewWinners) previewWinners.textContent = active ? (document.getElementById('acikArtirmaKazananSayisi').value || '1') + ' kisi' : '-';
+            }
+
+            ['acikArtirmaBaslangicTeklif', 'acikArtirmaMinimumArtis', 'acikArtirmaDepozito', 'acikArtirmaKazananSayisi'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener('input', syncAuction);
+            });
+            saleTypeInputs.forEach(function (el) {
+                el.addEventListener('change', syncAuction);
+            });
+            syncAuction();
+        })();
+        (function () {
+            var urunSelect = document.getElementById('urunId');
+            if (!urunSelect) return;
+            urunSelect.addEventListener('change', function () {
+                var opt = urunSelect.options[urunSelect.selectedIndex];
+                if (!opt || !opt.value) return;
+                var ad = opt.getAttribute('data-urun-ad') || '';
+                var kisa = opt.getAttribute('data-urun-kisa') || '';
+                var aciklama = opt.getAttribute('data-urun-aciklama') || '';
+                var fiyat = opt.getAttribute('data-urun-fiyat') || '';
+                if (ad && !document.getElementById('ad').value) document.getElementById('ad').value = ad;
+                if (kisa && !document.getElementById('kisaAciklama').value) document.getElementById('kisaAciklama').value = kisa;
+                if (aciklama && !document.getElementById('aciklama').value) document.getElementById('aciklama').value = aciklama;
+                var fiyatEl = document.getElementById('fiyat');
+                if (fiyatEl && fiyat && !fiyatEl.value) fiyatEl.value = fiyat;
+            });
+        })();
+        window.initKurumOrgunKonum({
+            dataUrl: '@Url.Content("~/Content/data/tr-il-ilce.json")',
+            initialIl: @Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(ViewBag.FormKonumSehir as string ?? "", true)),
+            initialIlce: @Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(ViewBag.FormKonumIlce as string ?? "", true)),
+            defaultLocation: {
+                sehir: @Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(ViewBag.HazirKurumKonumSehir as string ?? "", true)),
+                ilce: @Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(ViewBag.HazirKurumKonumIlce as string ?? "", true)),
+                adres: @Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(ViewBag.HazirKurumKonumAdres as string ?? "", true)),
+                enlem: @Html.Raw((ViewBag.HazirKurumKonumEnlem == null ? "null" : Convert.ToString(ViewBag.HazirKurumKonumEnlem, System.Globalization.CultureInfo.InvariantCulture))),
+                boylam: @Html.Raw((ViewBag.HazirKurumKonumBoylam == null ? "null" : Convert.ToString(ViewBag.HazirKurumKonumBoylam, System.Globalization.CultureInfo.InvariantCulture)))
+            }
+        });
+    </script>
+    <script src="@Url.Content("~/Scripts/kurum-kurs-ekle-preview.js")"></script>
+}

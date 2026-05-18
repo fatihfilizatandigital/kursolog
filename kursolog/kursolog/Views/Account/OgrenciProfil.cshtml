@@ -1,0 +1,210 @@
+@model kursolog.Controllers.OgrenciProfilViewModel
+@{
+    ViewBag.Title = "Profilim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Profilim";
+    ViewBag.StudentPageDescription = "Kisisel bilgilerinizi güncelleyin, hesabınizi güvende tutun ve öğrenci deneyiminizi size gore sekillendirin.";
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("OgrenciPanel", "Account")" class="btn btn-outline-secondary">Panele don</a>
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarimi ac</a>
+}
+
+@if (TempData["OgrenciProfilMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["OgrenciProfilMesaj"]</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.BekleyenEmail))
+{
+    <div class="alert alert-warning">
+        <strong>Bekleyen e-posta değişikliği:</strong> @Model.BekleyenEmail
+        <div class="small mt-1">
+            Eski e-posta onayı: @(Model.EmailDegisimEskiOnaylandi ? "Tamam" : "Bekliyor") |
+            Yeni e-posta onayı: @(Model.EmailDegisimYeniOnaylandi ? "Tamam" : "Bekliyor")
+        </div>
+        @if (Model.EmailDegisimTalepTarihi.HasValue)
+        {
+            <div class="small mt-1">
+                Talep zamanı: @Model.EmailDegisimTalepTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            </div>
+        }
+    </div>
+
+    <div class="ogrenci-panel-card mb-4">
+        <span class="ogrenci-sidebar-label">E-posta onayı</span>
+        <h2 class="ogrenci-card-title">Iki kodu girerek degisikligi tamamlayin</h2>
+        <p class="ogrenci-card-subtitle">Mevcut e-posta adresinize ve yeni e-posta adresinize gonderilen 6 haneli kodlari girin. Iki kod da dogruysa degisiklik aninda aktif olur.</p>
+
+        @using (Html.BeginForm("OgrenciEmailDegisikliginiOnayla", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="eskiEmailKodu">Mevcut e-posta kodu</label>
+                    <input type="text" class="form-control" id="eskiEmailKodu" name="eskiEmailKodu" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 haneli kod" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="yeniEmailKodu">Yeni e-posta kodu</label>
+                    <input type="text" class="form-control" id="yeniEmailKodu" name="yeniEmailKodu" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 haneli kod" required />
+                </div>
+            </div>
+            <div class="ogrenci-inline-actions mt-4">
+                <button type="submit" class="btn btn-primary">E-posta degisikligini onayla</button>
+            </div>
+        }
+
+        @using (Html.BeginForm("OgrenciEmailDegisikliginiIptalEt", "Account", FormMethod.Post, new { @class = "mt-3" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">Bekleyen degisikligi iptal et</button>
+        }
+
+        @using (Html.BeginForm("OgrenciEmailDegisikligiKodlariniTekrarGonder", "Account", FormMethod.Post, new { @class = "mt-3 mb-0" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary js-resend-button" @(Model.EmailKodTekrarBeklemeSn > 0 ? "disabled" : null)>Kodlari tekrar gonder</button>
+            <div class="small mt-2 text-muted js-resend-counter" data-remaining="@Model.EmailKodTekrarBeklemeSn">
+                @if (Model.EmailKodTekrarBeklemeSn > 0)
+                {
+                    <text>Yeni kod için kalan süre: <span>@Model.EmailKodTekrarBeklemeSn</span> sn</text>
+                }
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="ogrenci-panel-card ogrenci-form-section">
+            <span class="ogrenci-sidebar-label">Kisisel bilgiler</span>
+            <h2 class="ogrenci-card-title">Profil bilgilerinizi güncelleyin</h2>
+            <p class="ogrenci-card-subtitle">Bu bilgiler iletişim ve hesap yönetimi için kullanilir. Guncel tutmaniz mesajlasma ve satin alma sureclerinde size kolaylik saglar.</p>
+
+            @using (Html.BeginForm("OgrenciProfil", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="profilFotoDosya">Profil fotografi</label>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            @if (!string.IsNullOrWhiteSpace(Model.ProfilFotoUrl))
+                            {
+                                <img src="@AppPathHelper.ResolveUrl(Url, Model.ProfilFotoUrl)" alt="@Model.Ad" class="ogrenci-profile-photo-preview" />
+                            }
+                            else
+                            {
+                                <div class="ogrenci-profile-photo-preview ogrenci-profile-photo-placeholder">Foto yok</div>
+                            }
+                            <div class="flex-grow-1">
+                                <input type="file" class="form-control" id="profilFotoDosya" name="profilFotoDosya" accept=".jpg,.jpeg,.png,.gif" />
+                                <div class="form-text">JPG, PNG veya GIF formatinda profil fotografi yukleyebilirsiniz.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ad">Ad <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="ad" name="ad" value="@Model.Ad" required maxlength="100" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="soyad">Soyad <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="soyad" name="soyad" value="@Model.Soyad" required maxlength="100" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="email">E-posta (giriş) <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" value="@Model.Email" required maxlength="256" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="telefon">Telefon</label>
+                        <input type="text" class="form-control" id="telefon" name="telefon" value="@(Model.Telefon ?? "")" maxlength="30" />
+                    </div>
+                </div>
+                <div class="ogrenci-inline-actions mt-4">
+                    <button type="submit" class="btn btn-primary">Bilgileri kaydet</button>
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Kurslari kesfet</a>
+                </div>
+            }
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Hesap güvenligi</span>
+            <h2 class="ogrenci-card-title">Şifrenizi güncelleyin</h2>
+            <p class="ogrenci-card-subtitle">Hesabınizi korumak için guclu ve yalnizca size özel bir şifre kullanin.</p>
+
+            @using (Html.BeginForm("OgrenciSifreDegistir", "Account", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="mevcutŞifre">Mevcut şifre</label>
+                        <input type="password" class="form-control" id="mevcutŞifre" name="mevcutŞifre" required autocomplete="current-password" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="yeniŞifre">Yeni şifre (en az 6 karakter)</label>
+                        <input type="password" class="form-control" id="yeniŞifre" name="yeniŞifre" required minlength="6" autocomplete="new-password" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="yeniŞifreTekrar">Yeni şifre tekrar</label>
+                        <input type="password" class="form-control" id="yeniŞifreTekrar" name="yeniŞifreTekrar" required minlength="6" autocomplete="new-password" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary mt-4">Şifreyi güncelle</button>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Özet</span>
+            <h2 class="ogrenci-card-title">Uyelik bilgileri</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Kayıtlı kurs</span>
+                    <strong>@Model.KayitliKursSayisi</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Uyelik tarihi</span>
+                    <strong>@Model.KayitTarihi.ToLocalTime().ToString("dd.MM.yyyy")</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Son giriş</span>
+                    <strong>@(Model.SonGirisTarihi.HasValue ? Model.SonGirisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "Henuz kayit yok")</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Hızlı erisim</span>
+            <h2 class="ogrenci-card-title">Bir sonraki adimlar</h2>
+            <div class="ogrenci-inline-actions">
+                <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-primary btn-sm">Kurslarim</a>
+                <a href="@Url.Action("OgrenciKursSorularim", "Account")" class="btn btn-outline-primary btn-sm">Sorularim</a>
+                <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-secondary btn-sm">Sepetim</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var counters = document.querySelectorAll('.js-resend-counter');
+        for (var i = 0; i < counters.length; i++) {
+            var counter = counters[i];
+            var remaining = parseInt(counter.getAttribute('data-remaining') || '0', 10);
+            if (!remaining || remaining <= 0) continue;
+            var button = counter.parentElement.querySelector('.js-resend-button');
+            var valueNode = counter.querySelector('span');
+            var tick = function () {
+                remaining--;
+                if (remaining <= 0) {
+                    counter.textContent = 'Yeni kod isteyebilirsiniz.';
+                    if (button) button.removeAttribute('disabled');
+                    return;
+                }
+                if (valueNode) valueNode.textContent = remaining;
+                window.setTimeout(tick, 1000);
+            };
+            window.setTimeout(tick, 1000);
+        }
+    })();
+</script>

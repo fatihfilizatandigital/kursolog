@@ -1,0 +1,306 @@
+@model kursolog.Controllers.HomeIndexViewModel
+@using System.Globalization
+@using System.Collections.Generic
+@{
+    ViewBag.Title = "Ana Sayfa";
+    var ci = CultureInfo.InvariantCulture;
+    var slider = Model.SliderKurslar ?? new List<kursolog.Controllers.KursKartModel>();
+    var aramaRoute = new { q = Model.AramaMetni, sehir = Model.SecilenSehir, ilce = Model.SecilenIlce, lat = Model.YakinEnlem, lng = Model.YakinBoylam };
+    var populerGenisUrl = Url.Action("Index", "Home", new { q = Model.AramaMetni, sehir = Model.SecilenSehir, ilce = Model.SecilenIlce, lat = Model.YakinEnlem, lng = Model.YakinBoylam, populer = 1 }) + "#kurslar-tumu";
+    var populerDarUrl = Url.Action("Index", "Home", aramaRoute) + "#kurslar-populer";
+}
+
+<div class="container container-ana home-page-shell px-2 px-sm-3 py-2 py-sm-3 py-lg-4">
+    @if (ViewBag.HomeDebugError != null)
+    {
+        <div class="alert alert-danger mb-3">
+            <strong>Ana sayfa debug:</strong> @ViewBag.HomeDebugError
+        </div>
+    }
+    <div class="row g-3 g-md-4 align-items-start home-index-row">
+        <aside class="col-12 col-lg-3 order-first order-lg-1 home-aside-kategoriler">
+            <div class="sidebar-kurs-ilanlari home-sidebar-sticky">
+                <button type="button" class="home-kat-mobile-toggle btn w-100 d-lg-none d-flex align-items-center justify-content-between gap-2 mb-0" data-bs-toggle="collapse" data-bs-target="#homeKategorilerListeCollapse" aria-expanded="false" aria-controls="homeKategorilerListeCollapse" aria-label="Kenar panelini aç veya kapat">
+                    <span class="fw-bold text-start">Kategoriler</span>
+                    <svg class="home-kat-mobile-toggle-icon flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <h3 class="sidebar-title d-none d-lg-block">Kategoriler</h3>
+                <div class="collapse" id="homeKategorilerListeCollapse">
+                    <ul class="kurs-kategori-listesi">
+                        @foreach (var kat in Model.Kategoriler)
+                        {
+                            var collapseId = "kat_" + kat.Id;
+                            var ustUrl = Url.RouteUrl("KategoriKurslar", new { id = kat.Id, q = Model.AramaMetni, sehir = Model.SecilenSehir, ilce = Model.SecilenIlce, lat = Model.YakinEnlem, lng = Model.YakinBoylam });
+                            <li class="kategori-item">
+                                <div class="kategori-ust-satir d-flex align-items-center gap-1 flex-wrap">
+                                    <a href="@ustUrl" class="kategori-link kategori-link--ana flex-grow-1 min-w-0">
+                                        @kat.Ad <span class="kategori-sayi">(@kat.KursSayisi)</span>
+                                    </a>
+                                    @if (kat.AltKategoriler.Count > 0)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light border py-0 px-2 flex-shrink-0 kategori-alt-toggle" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="true" aria-controls="@collapseId" title="Alt kategoriler">▾</button>
+                                    }
+                                </div>
+                                @if (kat.AltKategoriler.Count > 0)
+                                {
+                                    <ul class="kategori-alt collapse show" id="@collapseId">
+                                        @foreach (var alt in kat.AltKategoriler)
+                                        {
+                                            var altUrl = Url.RouteUrl("KategoriKurslar", new { id = alt.Id, q = Model.AramaMetni, sehir = Model.SecilenSehir, ilce = Model.SecilenIlce, lat = Model.YakinEnlem, lng = Model.YakinBoylam });
+                                            <li><a href="@altUrl">@alt.Ad <span class="kategori-sayi">(@alt.KursSayisi)</span></a></li>
+                                        }
+                                    </ul>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <div class="col-12 col-lg-9 order-0 order-lg-2 min-w-0">
+            <section class="home-hero-v2 text-center mb-4" aria-label="Arama">
+                <h1 class="home-hero-v2-title">Hayalinizdeki Kursu Keşfedin</h1>
+                <p class="home-hero-v2-sub mx-auto">Binlerce seçenek arasından ilgi alanlarınıza ve hedeflerinize en uygun kursu bulun.</p>
+                <form action="@Url.Action("Index", "Home")" method="get" id="homeAramaForm" class="home-hero-v2-form">
+                    <div class="home-search-pill shadow">
+                        <input type="text" name="q" id="homeAramaQ" class="home-search-pill-input form-control border-0 shadow-none" placeholder="Kursolog'a sor…" value="@Model.AramaMetni" autocomplete="off" />
+                        <button type="submit" class="home-search-pill-btn btn" aria-label="Ara">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        </button>
+                    </div>
+                    <input type="hidden" name="lat" id="homeLat" value="@(Model.YakinEnlem.HasValue ? Model.YakinEnlem.Value.ToString(ci) : "")" />
+                    <input type="hidden" name="lng" id="homeLng" value="@(Model.YakinBoylam.HasValue ? Model.YakinBoylam.Value.ToString(ci) : "")" />
+                    <input type="hidden" name="sehir" id="homeHiddenSehir" value="@Model.SecilenSehir" />
+                    <input type="hidden" name="ilce" id="homeHiddenIlce" value="@Model.SecilenIlce" />
+                    @if (Model.PopulerTumListe)
+                    {
+                        <input type="hidden" name="populer" value="1" />
+                    }
+                </form>
+            </section>
+
+            <section class="home-section mb-4" aria-label="Öne çıkan kurslar">
+                <div id="homeKursSlider" class="carousel slide carousel-home-kurs home-slider-v2 shadow" data-bs-ride="carousel" data-bs-interval="6500" data-bs-pause="hover">
+                    @if (slider.Count > 0)
+                    {
+                        <div class="carousel-inner rounded-4 overflow-hidden">
+                            @{ var slideI = 0; }
+                            @foreach (var k in slider)
+                            {
+                                var active = slideI == 0 ? "active" : null;
+                                slideI++;
+                                var kapak = "";
+                                if (!string.IsNullOrWhiteSpace(k.KapakGorsel))
+                                {
+                                    kapak = AppPathHelper.ResolveUrl(Url, k.KapakGorsel);
+                                }
+                                <div class="carousel-item @active">
+                                    <div class="home-slide-v2">
+                                        @if (!string.IsNullOrEmpty(kapak))
+                                        {
+                                            <div class="home-slide-v2__photo">
+                                                <img src="@kapak" alt="" class="home-slide-v2__img" />
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="home-slide-v2__photo home-slide-v2__photo--empty"></div>
+                                        }
+                                        <div class="home-slide-v2__shade"></div>
+                                        <div class="home-slide-v2__body text-center text-white px-3">
+                                            <div class="mb-2">
+                                                <span class="badge bg-white text-dark">@(k.Online ? "Online" : "Örgün")</span>
+                                                @if (k.KayitliOgrenciSayisi > 0)
+                                                {
+                                                    <span class="badge bg-warning text-dark ms-1">@k.KayitliOgrenciSayisi.ToString("N0", ci) öğrenci</span>
+                                                }
+                                            </div>
+                                            <h2 class="home-slide-v2__title">@k.Ad</h2>
+                                            <p class="home-slide-v2__meta mx-auto">@k.KategoriAd · @k.KurumAd</p>
+                                            <div class="d-flex flex-wrap gap-2 justify-content-center align-items-center mt-3">
+                                                <a href="@Url.Action("KursDetay", "Home", new { id = k.Id })" class="btn home-slide-v2__cta">Kursa git</a>
+                                                <span class="fw-semibold small opacity-90">₺@k.Fiyat.ToString("0.##")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="carousel-indicators home-slider-v2-dots">
+                            @for (var s = 0; s < slider.Count; s++)
+                            {
+                                <button type="button" data-bs-target="#homeKursSlider" data-bs-slide-to="@s" class="@(s == 0 ? "active" : null)" aria-current="@(s == 0 ? "true" : "false")" aria-label="Slayt @(s + 1)"></button>
+                            }
+                        </div>
+                        <button class="carousel-control-prev home-slider-v2-ctrl" type="button" data-bs-target="#homeKursSlider" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Önceki</span>
+                        </button>
+                        <button class="carousel-control-next home-slider-v2-ctrl" type="button" data-bs-target="#homeKursSlider" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Sonraki</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="carousel-inner rounded-4 overflow-hidden">
+                            <div class="carousel-item active">
+                                <div class="home-slide-v2 home-slide-v2--marketing">
+                                    <div class="home-slide-v2__shade"></div>
+                                    <div class="home-slide-v2__body text-center text-white px-3">
+                                        <h2 class="home-slide-v2__title">Kariyerinize Yön Verin</h2>
+                                        <p class="home-slide-v2__meta mx-auto">Binlerce kurs arasından size en uygun olanı bulun ve öğrenmeye başlayın.</p>
+                                        <a href="#kurslar-tumu" class="btn home-slide-v2__cta mt-2">Kursları Keşfet</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="carousel-item">
+                                <div class="home-slide-v2 home-slide-v2--marketing home-slide-v2--marketing-alt">
+                                    <div class="home-slide-v2__shade"></div>
+                                    <div class="home-slide-v2__body text-center text-white px-3">
+                                        <h2 class="home-slide-v2__title">Kurum musunuz?</h2>
+                                        <p class="home-slide-v2__meta mx-auto">Kurslarınızı ekleyin; öğrencilerle güvenle buluşun.</p>
+                                        <a href="@Url.Action("Login", "Account", new { tab = "kurum" })" class="btn home-slide-v2__cta mt-2">Kurum başvurusu</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="carousel-indicators home-slider-v2-dots">
+                            <button type="button" data-bs-target="#homeKursSlider" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slayt 1"></button>
+                            <button type="button" data-bs-target="#homeKursSlider" data-bs-slide-to="1" aria-label="Slayt 2"></button>
+                        </div>
+                        <button class="carousel-control-prev home-slider-v2-ctrl" type="button" data-bs-target="#homeKursSlider" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span><span class="visually-hidden">Önceki</span></button>
+                        <button class="carousel-control-next home-slider-v2-ctrl" type="button" data-bs-target="#homeKursSlider" data-bs-slide="next"><span class="carousel-control-next-icon"></span><span class="visually-hidden">Sonraki</span></button>
+                    }
+                </div>
+            </section>
+
+            @if (Model.PopulerKurumlar != null && Model.PopulerKurumlar.Count > 0)
+            {
+                <section class="home-section mb-4 pb-2" id="populer-kurumlar">
+                    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                        <div>
+                            <h2 class="section-title mb-1">Popüler kurumlar</h2>
+                            <p class="home-section-sub text-muted small mb-0">Yayındaki kurslara yapılan toplam öğrenci kayıtlarına göre sıralanır.</p>
+                        </div>
+                    </div>
+                    <div class="row g-2 g-md-3 home-kurum-kart-row row-cols-2 row-cols-xl-4">
+                        @foreach (var ku in Model.PopulerKurumlar)
+                        {
+                            <div class="col">
+                                <div class="card h-100 border-0 shadow-sm home-kurum-card">
+                                    <div class="card-body d-flex flex-column">
+                                        <div class="d-flex gap-3 mb-2 flex-shrink-0">
+                                            @if (!string.IsNullOrEmpty(ku.LogoUrl))
+                                            {
+                                                <img src="@AppPathHelper.ResolveUrl(Url, ku.LogoUrl)" alt="" class="rounded border flex-shrink-0 bg-white p-1 home-kurum-logo-slot" />
+                                            }
+                                            else
+                                            {
+                                                <div class="rounded border flex-shrink-0 d-flex align-items-center justify-content-center bg-light text-muted small home-kurum-logo-slot">K</div>
+                                            }
+                                            <div class="min-w-0 flex-grow-1">
+                                                <h3 class="h6 mb-1 home-kurum-card-title"><a href="@Url.Action("KurumDetay", "Home", new { id = ku.Id })" class="text-decoration-none text-dark">@ku.Ad</a></h3>
+                                                <span class="badge bg-light text-primary border">@ku.KayitliOgrenciSayisi.ToString("N0", ci) öğrenci</span>
+                                            </div>
+                                        </div>
+                                        <p class="small text-muted mb-0 home-kurum-card-ozet">@ku.AciklamaOzet</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.AramaMetni) && Model.BulunanKurumlar.Count > 0)
+            {
+                <section class="home-section py-3 mb-4 border-top" id="kurumlar-arama">
+                    <h2 class="section-title mb-3">Arama sonucu kurumlar</h2>
+                    <div class="row g-2 g-md-3 home-kurum-kart-row row-cols-2 row-cols-lg-3">
+                        @foreach (var ku in Model.BulunanKurumlar)
+                        {
+                            <div class="col">
+                                <div class="card h-100 border-0 shadow-sm home-kurum-arama-card">
+                                    <div class="card-body d-flex gap-3">
+                                        @if (!string.IsNullOrEmpty(ku.LogoUrl))
+                                        {
+                                            <img src="@AppPathHelper.ResolveUrl(Url, ku.LogoUrl)" alt="" class="rounded border flex-shrink-0 home-kurum-arama-logo" />
+                                        }
+                                        <div class="min-w-0 flex-grow-1 d-flex flex-column">
+                                            <h3 class="h6 mb-1 home-kurum-arama-title"><a href="@Url.Action("KurumDetay", "Home", new { id = ku.Id })" class="text-decoration-none text-dark">@ku.Ad</a></h3>
+                                            <p class="small text-muted mb-2 home-kurum-arama-ozet">@ku.AciklamaOzet</p>
+                                            <a href="@Url.Action("KurumDetay", "Home", new { id = ku.Id })" class="small mt-auto flex-shrink-0">Kurum sayfası →</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="home-section mb-4" id="kurslar-populer">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                    <div class="min-w-0">
+                        <h2 class="section-title home-section-title-pop mb-1">Popüler kurslar</h2>
+                        <p class="home-section-sub text-muted small mb-0">En çok kayıt alan kurslar; vitrinde en fazla 4 kurs.</p>
+                    </div>
+                    <div class="flex-shrink-0 d-flex flex-wrap gap-2 justify-content-end">
+                        @if (!Model.PopulerTumListe)
+                        {
+                            <a class="small fw-semibold text-purple text-decoration-none" href="@populerGenisUrl">Tümünü gör →</a>
+                        }
+                        else
+                        {
+                            <a class="small fw-semibold text-purple text-decoration-none" href="@populerDarUrl">Vitrine dön →</a>
+                        }
+                    </div>
+                </div>
+                <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row">
+                    @if (Model.PopulerKurslar.Count == 0)
+                    {
+                        <div class="col-12"><div class="alert alert-info mb-0">Kriterlere uygun kurs bulunamadı.</div></div>
+                    }
+                            @foreach (var kurs in Model.PopulerKurslar)
+                    {
+                        <div class="col d-flex">
+                                    @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="home-section mb-2" id="kurslar-tumu">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                    <div>
+                        @if (Model.PopulerTumListe)
+                        {
+                            <h2 class="section-title mb-1">Popüler kurslar — geniş liste</h2>
+                            <p class="home-section-sub text-muted small mb-0">Öğrenci kayıt sayısına göre sıralı; il geneli ve ilçe filtreleri geçerlidir.</p>
+                        }
+                        else
+                        {
+                            <h2 class="section-title home-section-title-pop mb-1">Tüm kurslar</h2>
+                            <p class="home-section-sub text-muted small mb-0">İl geneli örgün listeler; ilçe ile daraltın. Liste önce ilçeye göre sıralanır.</p>
+                        }
+                    </div>
+                </div>
+                <div class="row g-2 g-md-3 row-cols-2 row-cols-lg-4 home-kurs-kart-row">
+                    @if (Model.TumKurslar.Count == 0)
+                    {
+                        <div class="col-12"><div class="alert alert-info mb-0">Kriterlere uygun kurs bulunamadı.</div></div>
+                    }
+                    @foreach (var kurs in Model.TumKurslar)
+                    {
+                        <div class="col d-flex">
+                            @Html.Partial("_KursKartHome", kurs, new ViewDataDictionary { { "SahipOlunan", Model.SahipOlunanKursIdleri.Contains(kurs.Id) } })
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+

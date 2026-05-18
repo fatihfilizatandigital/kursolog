@@ -1,0 +1,72 @@
+@model List<kursolog.Models.OgrenciMesajOzetViewModel>
+@{
+    ViewBag.Title = "Mesajlarim";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Mesajlarim";
+    ViewBag.StudentPageDescription = "Kurumlarla kurs bazli tum mesajlasma akislarinizi tek sayfadan takip edin.";
+    var mesajlar = Model ?? new List<kursolog.Models.OgrenciMesajOzetViewModel>();
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-secondary">Kurslarima don</a>
+    <a href="@Url.Action("Index", "Home")" class="btn btn-primary">Yeni kurs kesfet</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam konusma</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Okunmamis</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Sum(x => x.OkunmamisMesajSayisi)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Aktif ders</span>
+        <p class="ogrenci-kpi-value">@mesajlar.Count(x => x.SonMesajTarihi.HasValue)</p>
+    </div>
+</div>
+
+@if (mesajlar.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henuz mesajlasma kaydiniz yok</h2>
+        <p class="ogrenci-empty-text">Kurslariniz ekranindaki "Kurumla yazis" butonu ile ders bazli iletisim baslatabilirsiniz.</p>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var item in mesajlar)
+        {
+            <article class="ogrenci-course-card">
+                @if (!string.IsNullOrWhiteSpace(item.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, item.KapakGorsel)" class="ogrenci-course-image" alt="@item.KursAd" />
+                }
+                else
+                {
+                    <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Kurs gorseli</div>
+                }
+                <div class="ogrenci-course-card-body">
+                    <div class="ogrenci-course-meta">
+                        <span>@item.KurumAd</span>
+                        <span>@(item.SonMesajTarihi.HasValue ? item.SonMesajTarihi.Value.ToString("dd.MM.yyyy HH:mm") : "Henuz mesaj yok")</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@item.KursAd</h2>
+                    <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(item.SonMesajOzet) ? "Bu kurs icin henuz bir mesajlasma baslatilmadi." : item.SonMesajOzet)</p>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Okunmamis mesaj</span>
+                            <strong>@item.OkunmamisMesajSayisi</strong>
+                        </div>
+                    </div>
+                    <div class="ogrenci-course-actions mt-3">
+                        <a href="@Url.Action("OgrenciKursMesajlar", "Account", new { kursId = item.KursId })" class="btn btn-sm btn-primary">Mesajlari ac</a>
+                        <a href="@Url.Action("KursDetay", "Home", new { id = item.KursId })" class="btn btn-sm btn-outline-secondary">Kurs sayfasi</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

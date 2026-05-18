@@ -1,0 +1,48 @@
+<div class="modal fade" id="personelConfirmModal" tabindex="-1" aria-labelledby="personelConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="personelConfirmModalLabel">Onay</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body" id="personelConfirmModalBody">Bu işlemi onaylıyor musunuz?</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-danger" id="personelConfirmModalSubmit">Evet, devam et</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modalEl = document.getElementById('personelConfirmModal');
+    if (!modalEl || typeof bootstrap === 'undefined') return;
+    var modal = new bootstrap.Modal(modalEl);
+    var bodyEl = document.getElementById('personelConfirmModalBody');
+    var submitBtn = document.getElementById('personelConfirmModalSubmit');
+    var pendingForm = null;
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        var msg = form.getAttribute('data-personel-confirm');
+        if (!msg) return;
+        if (form.getAttribute('data-personel-confirmed') === '1') return;
+        e.preventDefault();
+        e.stopPropagation();
+        pendingForm = form;
+        bodyEl.textContent = msg;
+        modal.show();
+    }, true);
+    submitBtn.addEventListener('click', function () {
+        if (!pendingForm) return;
+        pendingForm.setAttribute('data-personel-confirmed', '1');
+        modal.hide();
+        if (typeof pendingForm.requestSubmit === 'function') {
+            pendingForm.requestSubmit();
+        } else {
+            pendingForm.submit();
+        }
+        pendingForm = null;
+    });
+})();
+</script>

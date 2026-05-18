@@ -1,0 +1,27 @@
+@model kursolog.Controllers.KurumKartModel
+@using kursolog.Helpers
+
+<div class="card h-100 border-0 shadow-sm home-kurum-arama-card search-institution-card">
+    <div class="card-body d-flex gap-3">
+        @if (!string.IsNullOrEmpty(Model.LogoUrl))
+        {
+            <img src="@AppPathHelper.ResolveUrl(Url, Model.LogoUrl)" alt="" class="rounded border flex-shrink-0 home-kurum-arama-logo" />
+        }
+        else
+        {
+            <div class="rounded border flex-shrink-0 d-flex align-items-center justify-content-center bg-light text-muted small home-kurum-arama-logo">K</div>
+        }
+        <div class="min-w-0 flex-grow-1 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <h3 class="h6 mb-0 home-kurum-arama-title">
+                    <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.Slug, Model.Id)" class="text-decoration-none text-dark">@Model.Ad</a>
+                </h3>
+            </div>
+            <p class="small text-muted mb-2 home-kurum-arama-özet">@Model.AciklamaOzet</p>
+            <div class="mt-auto d-flex justify-content-between align-items-center gap-2">
+                <span class="badge bg-light text-dark border">@Model.KayitliOgrenciSayisi öğrenci</span>
+                <a href="@KurumSlugHelper.GetPublicUrl(Url, Model.Slug, Model.Id)" class="small text-decoration-none">Kurum sayfası →</a>
+            </div>
+        </div>
+    </div>
+</div>

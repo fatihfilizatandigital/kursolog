@@ -1,0 +1,5 @@
+@model kursolog.Controllers.KursDetayViewModel
+@if (!Model.OturumOgrenciMi)
+{
+    <p class="small text-muted mb-4">Soru sormak için <a href="@Url.Action("Login", "Account", new { tab = "giris" })">öğrenci olarak giriş yapın</a>.</p>
+}

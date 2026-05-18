@@ -1,0 +1,100 @@
+@model List<kursolog.Models.AuctionInstitutionListItemViewModel>
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Açık artırmalar";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Açık artırmalar";
+    ViewBag.KurumPageDescription = "Canli teklif alan kurslarınızı, katilimci yogunlugunu ve kalan akis adimlarini buradan takip edin.";
+    ViewBag.KurumPageKicker = "Açık artırma modülü";
+    var items = Model ?? new List<kursolog.Models.AuctionInstitutionListItemViewModel>();
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-primary">Yeni kurs ekle</a>
+    <a href="@Url.Action("KurumKurslarim", "Account")" class="btn btn-outline-secondary">Kurslara don</a>
+}
+
+<div class="ogrenci-kpi-grid">
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Toplam</span>
+        <p class="ogrenci-kpi-value">@items.Count</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Canli</span>
+        <p class="ogrenci-kpi-value">@items.Count(x => x.Auction.Durum == kursolog.Models.AuctionDurumlari.Canli)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Bekleyen iade</span>
+        <p class="ogrenci-kpi-value">@items.Sum(x => x.BekleyenIadeSayisi)</p>
+    </div>
+    <div class="ogrenci-kpi-item">
+        <span class="ogrenci-kpi-label">Aktif katilimci</span>
+        <p class="ogrenci-kpi-value">@items.Sum(x => x.AktifKatilimciSayisi)</p>
+    </div>
+</div>
+
+@if (items.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz açık artirma kursunuz yok</h2>
+        <p class="ogrenci-empty-text">Kurs ekleme veya düzenleme ekraninda açık artirma secenegini acarak ilk canli teklif akisini başlatabilirsiniz.</p>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var item in items)
+        {
+            var a = item.Auction;
+            <article class="ogrenci-course-card">
+                @if (!string.IsNullOrWhiteSpace(a.KapakGorsel))
+                {
+                    <img src="@AppPathHelper.ResolveUrl(Url, a.KapakGorsel)" class="ogrenci-course-image" alt="@a.Baslik" />
+                }
+                else
+                {
+                    <div class="ogrenci-course-image d-flex align-items-center justify-content-center text-muted">Açık artırma</div>
+                }
+                <div class="ogrenci-course-card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-warning text-dark">Açık artırma</span>
+                        <span class="badge bg-light text-dark border">@a.DurumText</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@a.Baslik</h2>
+                    <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(a.KisaAciklama) ? "Katilim, teklif ve kazanan akislarini detay sayfasindan yonetin." : a.KisaAciklama)</p>
+                    <div class="ogrenci-summary-list">
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Guncel teklif</span>
+                            <strong>@(a.GuncelTeklifTutari.HasValue ? "₺" + a.GuncelTeklifTutari.Value.ToString("0.##") : "Teklif yok")</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Sonraki minimum</span>
+                            <strong>₺@a.SonrakiMinimumTeklif.ToString("0.##")</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Depozito</span>
+                            <strong>₺@a.DepozitoTutari.ToString("0.##")</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Katilimci</span>
+                            <strong>@item.AktifKatilimciSayisi</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Bekleyen iade</span>
+                            <strong>@item.BekleyenIadeSayisi</strong>
+                        </div>
+                        <div class="ogrenci-summary-item">
+                            <span class="ogrenci-meta-text">Bitis</span>
+                            <strong>@(a.BitisTarihi.HasValue ? a.BitisTarihi.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</strong>
+                        </div>
+                    </div>
+                    <div class="ogrenci-course-actions mt-3">
+                        <a href="@Url.Action("KurumDetay", "Auction", new { id = a.AuctionId })" class="btn btn-sm btn-outline-warning">Panel detayi</a>
+                        <a href="@AuctionHelper.GetPublicUrl(Url, a.Slug, a.AuctionId)" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Public sayfa</a>
+                        <a href="@Url.Action("KurumKursDetay", "Account", new { id = a.KursId })" class="btn btn-sm btn-outline-secondary">Kurs detayi</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,436 @@
+@model kursolog.Controllers.RolDetayViewModel
+@{
+    ViewBag.Title = "Rol Detayı";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var yetkiler = ViewBag.Yetkiler as string[] ?? new string[0];
+    Func<string, bool> hasYetki = kod => Array.Exists(yetkiler, x => string.Equals(x, kod, StringComparison.OrdinalIgnoreCase));
+    var rolSilinebilir = hasYetki("roller.yonet")
+        && !Model.Rol.SistemSablonu
+        && !string.Equals(Model.Rol.Kod, "admin", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="container">
+    @if (TempData["PersonelMesaj"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @TempData["PersonelMesaj"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-card-label">Rol</div>
+            <div class="summary-card-value" style="font-size:1.15rem;">@Model.Rol.Ad</div>
+            <div class="summary-card-note">@Model.Rol.Kod</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Toplam seçili izin</div>
+            <div class="summary-card-value">@Model.ToplamYetki</div>
+            <div class="summary-card-note">Bu rolün birleşik erişim seti.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Atanan personel</div>
+            <div class="summary-card-value">@Model.ToplamAtananPersonel</div>
+            <div class="summary-card-note">İlk 20 atama aşağıda listelenir.</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-card-label">Durum</div>
+            <div class="summary-card-value">@(Model.Rol.Aktif ? "Aktif" : "Pasif")</div>
+            <div class="summary-card-note">@(Model.Rol.SistemSablonu ? "Sistem rolü" : "Özel rol")</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card modüle-card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Rol Bilgileri</h2>
+                    <p class="small text-muted mb-0">Rol adı ve açıklaması düzenlenebilir.</p>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("roller.yonet"))
+                    {
+                        <div class="mb-3">
+                            <div class="fw-semibold">@Model.Rol.Ad</div>
+                            <div class="small text-muted">@Model.Rol.Kod</div>
+                        </div>
+                        <p class="small mb-0">@(string.IsNullOrWhiteSpace(Model.Rol.Aciklama) ? "Açıklama girilmemiş." : Model.Rol.Aciklama)</p>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("RolGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Rol.Id" />
+                            <div class="mb-2">
+                                <label class="form-label small">Rol adı</label>
+                                <input class="form-control" name="ad" value="@Model.Rol.Ad" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Açıklama</label>
+                                <textarea class="form-control" name="aciklama" rows="4">@Model.Rol.Aciklama</textarea>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" name="aktif" value="true" @(Model.Rol.Aktif ? "checked" : "") />
+                                <label class="form-check-label">Rol aktif kalsın</label>
+                            </div>
+                            <button class="btn btn-primary w-100" type="submit">Rol Bilgisini Güncelle</button>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="card modüle-card mb-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Rol Durumu</h2>
+                    <p class="small text-muted mb-0">Rolü hızlıca aktifleştirip pasife alabilirsiniz.</p>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("roller.yonet"))
+                    {
+                        <div class="empty-state">Rol durumu değiştirme yetkiniz yok.</div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("RolDurumGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Rol.Id" />
+                            <input type="hidden" name="aktif" value="@(!Model.Rol.Aktif ? "true" : "false")" />
+                            <button class="btn btn-outline-primary w-100" type="submit">@(Model.Rol.Aktif ? "Rolü Pasife Al" : "Rolü Aktifleştir")</button>
+                        }
+                    }
+                </div>
+            </div>
+
+            @if (rolSilinebilir)
+            {
+                <div class="card modüle-card mb-4 border-danger">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1 text-danger">Rolü Sil</h2>
+                        <p class="small text-muted mb-0">Kalıcı silme; pasife alma yerine rol tamamen kaldırılır.</p>
+                    </div>
+                    <div class="card-body">
+                        <p class="small mb-3">
+                            Bu rol silindiğinde <strong>@Model.ToplamAtananPersonel</strong> personel ataması kaldırılır ve rol veritabanından tamamen silinir. İşlem geri alınamaz.
+                        </p>
+                        using (Html.BeginForm("RolSil", "Personel", FormMethod.Post, new { onsubmit = "return confirm('Bu rol kalıcı olarak silinecek. Tüm personel atamaları kaldırılacak. Devam edilsin mi?');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Rol.Id" />
+                            <button class="btn btn-outline-danger w-100" type="submit">Rolü Kalıcı Olarak Sil</button>
+                        }
+                    </div>
+                </div>
+            }
+            else if (hasYetki("roller.yonet") && (Model.Rol.SistemSablonu || string.Equals(Model.Rol.Kod, "admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                <div class="card modüle-card mb-4">
+                    <div class="card-body">
+                        <p class="small text-muted mb-0">Sistem rolleri silinemez; yalnızca pasife alınabilir veya izin matrisi düzenlenebilir.</p>
+                    </div>
+                </div>
+            }
+
+            <div class="card modüle-card">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Atanan Personeller</h2>
+                    <p class="small text-muted mb-0">Bu rolü kullanan hesaplar.</p>
+                </div>
+                <div class="card-body">
+                    @if (Model.AtananPersoneller.Count == 0)
+                    {
+                        <div class="empty-state">Bu rol henüz hiçbir personele atanmadı.</div>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var personel in Model.AtananPersoneller)
+                            {
+                                <a class="list-group-item list-group-item-action px-0" href="@Url.Action("PersonelDetay", "Personel", new { id = personel.Id })">
+                                    <div class="fw-semibold">@personel.AdSoyad</div>
+                                    <div class="small text-muted">@personel.Email</div>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card modüle-card">
+                <div class="card-header d-flex flex-column flex-md-row justify-content-between gap-2 align-items-md-center">
+                    <div>
+                        <h2 class="h5 mb-1">İzin Matrisi</h2>
+                        <p class="small text-muted mb-0">Modülleri açıp kapatarak daha kompakt şekilde seçim yapın.</p>
+                    </div>
+                    <span class="soft-badge soft-badge-gray">@Model.ToplamYetki izin seçili</span>
+                </div>
+                <div class="card-body">
+                    @if (!hasYetki("roller.yonet"))
+                    {
+                        <div class="accordion accordion-clean" id="rolYetkiAccordionReadonly">
+                            @for (var i = 0; i < Model.Moduller.Count; i++)
+                            {
+                                var modul = Model.Moduller[i];
+                                var seciliYetkiAdlari = modul.Yetkiler.Where(x => x.Secili).Select(x => x.Ad).ToList();
+                                var headingId = "readonly-heading-" + i;
+                                var collapseId = "readonly-collapse-" + i;
+                                var expanded = seciliYetkiAdlari.Any();
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="@headingId">
+                                        <button class="accordion-button @(expanded ? string.Empty : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(expanded ? "true" : "false")" aria-controls="@collapseId">
+                                            <span class="d-flex flex-wrap align-items-center gap-2 w-100 pe-3">
+                                                <span>@modul.ModulAd</span>
+                                                <span class="soft-badge @(seciliYetkiAdlari.Any() ? "soft-badge-green" : "soft-badge-gray")">@seciliYetkiAdlari.Count</span>
+                                            </span>
+                                        </button>
+                                    </h2>
+                                    <div id="@collapseId" class="accordion-collapse collapse @(expanded ? "show" : string.Empty)" aria-labelledby="@headingId" data-bs-parent="#rolYetkiAccordionReadonly">
+                                        <div class="accordion-body">
+                                            @{
+                                                var mkRo = modul.ModulKod;
+                                                var gRo = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mkRo + ".goruntule", StringComparison.OrdinalIgnoreCase));
+                                                var yRo = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mkRo + ".yaz", StringComparison.OrdinalIgnoreCase));
+                                                var ynRo = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mkRo + ".yonet", StringComparison.OrdinalIgnoreCase));
+                                                var baseKodRo = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                                if (gRo != null) { baseKodRo.Add(gRo.Kod); }
+                                                if (yRo != null) { baseKodRo.Add(yRo.Kod); }
+                                                if (ynRo != null) { baseKodRo.Add(ynRo.Kod); }
+                                                var ozelRo = modul.Yetkiler.Where(y => !baseKodRo.Contains(y.Kod)).ToList();
+                                            }
+                                            <div class="perm-level-row">
+                                                <div class="small text-muted mb-2">Erişim seviyesi</div>
+                                                <div class="perm-level-toggles">
+                                                    <div class="perm-toggle-cell">
+                                                        <div class="perm-toggle-label">Görüntüle</div>
+                                                        @if (gRo != null)
+                                                        {
+                                                            <span class="soft-badge @(gRo.Secili ? "soft-badge-green" : "soft-badge-gray")">@(gRo.Secili ? "Açık" : "Kapalı")</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="perm-slot-muted">—</span>
+                                                        }
+                                                    </div>
+                                                    <div class="perm-toggle-cell">
+                                                        <div class="perm-toggle-label">Yaz</div>
+                                                        @if (yRo != null)
+                                                        {
+                                                            <span class="soft-badge @(yRo.Secili ? "soft-badge-green" : "soft-badge-gray")">@(yRo.Secili ? "Açık" : "Kapalı")</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="perm-slot-muted">—</span>
+                                                        }
+                                                    </div>
+                                                    <div class="perm-toggle-cell">
+                                                        <div class="perm-toggle-label">Yönet</div>
+                                                        @if (ynRo != null)
+                                                        {
+                                                            <span class="soft-badge @(ynRo.Secili ? "soft-badge-green" : "soft-badge-gray")">@(ynRo.Secili ? "Açık" : "Kapalı")</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="perm-slot-muted">—</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            @if (ozelRo.Any())
+                                            {
+                                                <div class="small text-muted mb-2 mt-2">Özel aksiyonlar</div>
+                                                <div class="permission-summary">
+                                                    @foreach (var oz in ozelRo)
+                                                    {
+                                                        <span class="soft-badge @(oz.Secili ? "soft-badge-green" : "soft-badge-gray")">@oz.Ad</span>
+                                                    }
+                                                </div>
+                                            }
+                                            @if (!seciliYetkiAdlari.Any())
+                                            {
+                                                <div class="permission-meta mt-2">Bu modülde seçili izin yok.</div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("RolYetkiGuncelle", "Personel", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Rol.Id" />
+
+                            <div class="accordion accordion-clean" id="rolYetkiAccordion">
+                                @for (var i = 0; i < Model.Moduller.Count; i++)
+                                {
+                                    var modul = Model.Moduller[i];
+                                    var seciliSayisi = modul.Yetkiler.Count(x => x.Secili);
+                                    var headingId = "heading-" + i;
+                                    var collapseId = "collapse-" + i;
+                                    var expanded = seciliSayisi > 0 || i == 0;
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header" id="@headingId">
+                                            <button class="accordion-button @(expanded ? string.Empty : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(expanded ? "true" : "false")" aria-controls="@collapseId">
+                                                <span class="d-flex flex-wrap align-items-center gap-2 w-100 pe-3">
+                                                    <span>@modul.ModulAd</span>
+                                                    <span class="soft-badge @(seciliSayisi > 0 ? "soft-badge-green" : "soft-badge-gray")">@seciliSayisi / @modul.Yetkiler.Count</span>
+                                                </span>
+                                            </button>
+                                        </h2>
+                                        <div id="@collapseId" class="accordion-collapse collapse @(expanded ? "show" : string.Empty)" aria-labelledby="@headingId" data-bs-parent="#rolYetkiAccordion">
+                                            <div class="accordion-body">
+                                                @{
+                                                    var mk = modul.ModulKod;
+                                                    var gYetki = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mk + ".goruntule", StringComparison.OrdinalIgnoreCase));
+                                                    var yYetki = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mk + ".yaz", StringComparison.OrdinalIgnoreCase));
+                                                    var ynYetki = modul.Yetkiler.FirstOrDefault(y => string.Equals(y.Kod, mk + ".yonet", StringComparison.OrdinalIgnoreCase));
+                                                    var baseKodSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                                    if (gYetki != null) { baseKodSet.Add(gYetki.Kod); }
+                                                    if (yYetki != null) { baseKodSet.Add(yYetki.Kod); }
+                                                    if (ynYetki != null) { baseKodSet.Add(ynYetki.Kod); }
+                                                    var ozelYetkiler = modul.Yetkiler.Where(y => !baseKodSet.Contains(y.Kod)).ToList();
+                                                }
+                                                <div data-perm-cascade class="mb-1">
+                                                    <div class="perm-level-row">
+                                                        <div class="small text-muted mb-2">Erişim seviyesi (Görüntüle → Yaz → Yönet)</div>
+                                                        <div class="perm-level-toggles">
+                                                            <div class="perm-toggle-cell">
+                                                                <div class="perm-toggle-label">Görüntüle</div>
+                                                                @if (gYetki != null)
+                                                                {
+                                                                    <div class="form-check form-switch">
+                                                                        <input class="form-check-input" type="checkbox" name="yetkiKodlari" value="@gYetki.Kod" data-level="goruntule" @(gYetki.Secili ? "checked" : "") id="yk-@i-g" />
+                                                                        <label class="form-check-label visually-hidden" for="yk-@i-g">@gYetki.Ad</label>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="perm-slot-muted">—</span>
+                                                                }
+                                                            </div>
+                                                            <div class="perm-toggle-cell">
+                                                                <div class="perm-toggle-label">Yaz</div>
+                                                                @if (yYetki != null)
+                                                                {
+                                                                    <div class="form-check form-switch">
+                                                                        <input class="form-check-input" type="checkbox" name="yetkiKodlari" value="@yYetki.Kod" data-level="yaz" @(yYetki.Secili ? "checked" : "") id="yk-@i-y" />
+                                                                        <label class="form-check-label visually-hidden" for="yk-@i-y">@yYetki.Ad</label>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="perm-slot-muted">—</span>
+                                                                }
+                                                            </div>
+                                                            <div class="perm-toggle-cell">
+                                                                <div class="perm-toggle-label">Yönet</div>
+                                                                @if (ynYetki != null)
+                                                                {
+                                                                    <div class="form-check form-switch">
+                                                                        <input class="form-check-input" type="checkbox" name="yetkiKodlari" value="@ynYetki.Kod" data-level="yonet" @(ynYetki.Secili ? "checked" : "") id="yk-@i-yn" />
+                                                                        <label class="form-check-label visually-hidden" for="yk-@i-yn">@ynYetki.Ad</label>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="perm-slot-muted">—</span>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                @if (ozelYetkiler.Any())
+                                                {
+                                                    <div class="small text-muted mb-2 mt-2">Özel aksiyonlar</div>
+                                                    <div class="permission-grid">
+                                                        @foreach (var yetki in ozelYetkiler)
+                                                        {
+                                                            <label class="permission-pill">
+                                                                <div class="d-flex align-items-center gap-2">
+                                                                    <input class="form-check-input" type="checkbox" name="yetkiKodlari" value="@yetki.Kod" @(yetki.Secili ? "checked" : "") />
+                                                                    <span class="permission-pill-title">@yetki.Ad</span>
+                                                                    <span class="soft-badge soft-badge-purple">Özel</span>
+                                                                </div>
+                                                                <div class="permission-pill-note">@yetki.Kod</div>
+                                                            </label>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <button class="btn btn-primary" type="submit">İzin Matrisini Kaydet</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script>
+        (function () {
+            function normalize(root) {
+                var g = root.querySelector('input[data-level="goruntule"]');
+                var y = root.querySelector('input[data-level="yaz"]');
+                var yn = root.querySelector('input[data-level="yonet"]');
+                if (yn && yn.checked) {
+                    if (y) y.checked = true;
+                    if (g) g.checked = true;
+                    return;
+                }
+                if (y && y.checked) {
+                    if (g) g.checked = true;
+                    return;
+                }
+                if (g && !g.checked) {
+                    if (y) y.checked = false;
+                    if (yn) yn.checked = false;
+                }
+            }
+            function bind(root) {
+                var g = root.querySelector('input[data-level="goruntule"]');
+                var y = root.querySelector('input[data-level="yaz"]');
+                var yn = root.querySelector('input[data-level="yonet"]');
+                if (yn) {
+                    yn.addEventListener('change', function () {
+                        if (yn.checked) {
+                            if (y) y.checked = true;
+                            if (g) g.checked = true;
+                        }
+                    });
+                }
+                if (y) {
+                    y.addEventListener('change', function () {
+                        if (y.checked) {
+                            if (g) g.checked = true;
+                        } else if (yn) {
+                            yn.checked = false;
+                        }
+                    });
+                }
+                if (g) {
+                    g.addEventListener('change', function () {
+                        if (!g.checked) {
+                            if (y) y.checked = false;
+                            if (yn) yn.checked = false;
+                        }
+                    });
+                }
+                normalize(root);
+            }
+            document.querySelectorAll('[data-perm-cascade]').forEach(bind);
+        })();
+    </script>
+}

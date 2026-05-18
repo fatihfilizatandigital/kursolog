@@ -1,0 +1,85 @@
+@model kursolog.Controllers.KurumIlanYayinOdemeViewModel
+@{
+    ViewBag.Title = "Yayın ödemesi";
+    ViewBag.KurumPageTitle = "Yayın ödemesi";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+}
+
+@if (TempData["KurumKursMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumKursMesaj"]</div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title">@Model.Baslik</h5>
+        <p class="text-muted small mb-3">İlan #@Model.IlanId · Fiyatlandırma süresi: @Model.IlanGun gün (ilan tarihlerine göre)</p>
+        @if (Model.BakiyeTablosuHazir)
+        {
+            <p class="small mb-3">
+                Güncel bakiye: <strong>@Model.MevcutBakiye.ToString("0.##") TL</strong>
+                · Minimum limit: @Model.MinBakiyeLimit.ToString("0.##") TL
+            </p>
+        }
+        <ul class="list-group list-group-flush mb-3">
+            @if (Model.MarketplaceTutarTry > 0)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>Site içi ödeme (marketplace)</span>
+                    <span>₺@Model.MarketplaceTutarTry.ToString("0.##")</span>
+                </li>
+            }
+            @if (Model.SliderTutarTry > 0)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>Ana sayfa slider (@Model.SliderFaturalandirmaGun gün)</span>
+                    <span>₺@Model.SliderTutarTry.ToString("0.##")</span>
+                </li>
+            }
+            @if (Model.AcikArtirmaUcretTry > 0)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>Açık artırma listeleme ücreti</span>
+                    <span>₺@Model.AcikArtirmaUcretTry.ToString("0.##")</span>
+                </li>
+            }
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span>Toplam paket</span>
+                <span>₺@Model.ToplamTry.ToString("0.##")</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0 fw-semibold">
+                <span>Şimdi bakiyeden düşülecek (peşin)</span>
+                <span>₺@Model.PesinOdemeTry.ToString("0.##")</span>
+            </li>
+        </ul>
+        @if (Model.PesinOdemeTry < Model.ToplamTry)
+        {
+            <p class="small text-muted">Kalan tutar seçtiğiniz ödeme planına göre ilan aktifken gün gün kesilir.</p>
+        }
+        @if (Model.BekleyenSliderHero && (!Model.TabloKampanyaHazir || !Model.SliderKolonHazir))
+        {
+            <div class="alert alert-warning small">Slider paketi seçildi; vitrin tablosu veya slider kolonu eksikse ödeme sonrası kampanya oluşturulmayabilir.</div>
+        }
+        @if (!Model.BakiyeTablosuHazir)
+        {
+            <div class="alert alert-warning">Bakiye modülü aktif değil. Önce <code>039_Kurum_Bakiye.sql</code> çalıştırılmalıdır.</div>
+        }
+        else if (!Model.HarcamaUygun)
+        {
+            <div class="alert alert-danger">
+                Bu tutar bakiyenizden düşülemez (minimum @Model.MinBakiyeLimit.ToString("0.##") TL limiti).
+                <a href="@Url.Action("KurumBakiye", "Account")">Bakiye yükleyin</a>.
+            </div>
+        }
+        else
+        {
+            @using (Html.BeginForm("KurumIlanYayinOdeme", "Account", new { id = Model.IlanId }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="onay" value="bakiye" />
+                <button type="submit" class="btn btn-primary">Bakiyeden öde (@Model.PesinOdemeTry.ToString("0.##") TL)</button>
+                <a class="btn btn-outline-secondary ms-2" href="@Url.Action("KurumIlanlarim", "Account")">İlanlarıma dön</a>
+            }
+        }
+    </div>
+</div>

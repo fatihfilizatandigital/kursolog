@@ -1,0 +1,90 @@
+@model kursolog.Controllers.KurumSliderReklamTalebiViewModel
+@using System.Globalization
+@using kursolog.Helpers
+@{
+    ViewBag.Title = "Slider talebi";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    var ci = CultureInfo.InvariantCulture;
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumSliderReklamlarim", "Account")" class="btn btn-outline-secondary btn-sm">Taleplerim</a>
+}
+
+@if (TempData["KurumSliderMesaj"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @TempData["KurumSliderMesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!Model.TabloHazir || !Model.SliderKolonHazir)
+{
+    <div class="alert alert-warning mb-0">
+        Bu özellik için veritabanı betikleri gerekir: once <code>029_KursVitrinKampanya.sql</code>, sonra <code>030_KursVitrinKampanya_SliderGörsel.sql</code>.
+    </div>
+}
+else if (Model.Kurslar.Count == 0)
+{
+    <div class="alert alert-info mb-0">Yayında ilani olan bir kursunuz olmadan slider talebi acamazsiniz.</div>
+}
+else
+{
+    <div class="card modüle-card mb-4">
+        <div class="card-body">
+            <p class="small text-muted mb-3">
+                Günlük ücret <strong>₺@Model.GunlukUcret.ToString("0.##", ci)</strong>.
+                Sure @Model.MinGun–@Model.MaxGun gun (takvim gunu, bitis tarihi dahil).
+                Talep personel tarafından onaylandıktan sonra ödemeniz tahsil edilir kabuluyle yayına alinir.
+            </p>
+            @using (Html.BeginForm("KurumSliderReklamEkle", "Account", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label">Kurs / ılan</label>
+                    <select name="kursId" class="form-select" required>
+                        <option value="">Seçiniz</option>
+                        @foreach (var k in Model.Kurslar)
+                        {
+                            <option value="@k.KursId">@k.Baslik</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Başlangic tarihi</label>
+                        <input type="date" name="baslangicTarihi" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Bitis tarihi (dahil)</label>
+                        <input type="date" name="bitisTarihi" class="form-control" required />
+                    </div>
+                </div>
+                <div class="mb-3 mt-3">
+                    <label class="form-label">Slider başlığı (opsiyonel)</label>
+                    <input type="text" name="baslik" class="form-control" maxlength="200" placeholder="Örn: Yaz kampanyası" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Slider görüntü <span class="text-muted small">(zorunlu, yatay onerilir)</span></label>
+                    <input type="file" name="sliderGorsel" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" required />
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Hedef tipi</label>
+                        <select name="hedefTip" class="form-select">
+                            <option value="@VitrinKampanyaHedefTip.TumTurkiye" selected="selected">Tum Turkiye</option>
+                            <option value="@VitrinKampanyaHedefTip.Sehir">Sehir bazli</option>
+                            <option value="@VitrinKampanyaHedefTip.Ilce">Ilce bazli</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Hedef adlari (virgulle ayirin)</label>
+                        <input type="text" name="hedefKodlar" class="form-control" placeholder="Tum Turkiye seciliyse bos birakin" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Talep oluştur</button>
+            }
+        </div>
+    </div>
+}

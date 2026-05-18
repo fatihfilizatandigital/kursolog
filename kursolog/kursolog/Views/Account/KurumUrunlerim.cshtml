@@ -1,0 +1,58 @@
+@model List<kursolog.Controllers.KurumUrunModel>
+@{
+    ViewBag.Title = "Ürünlerim";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Ürün katalogu";
+    ViewBag.KurumPageDescription = "Bir kez ürün tanımlayın, sonra farklı tarihlerle birden fazla ilan oluşturun.";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumKursEkle", "Account")" class="btn btn-outline-secondary">İlandan kurs oluştur</a>
+    <a href="@Url.Action("KurumUrunEkle", "Account")" class="btn btn-primary">Yeni ürün ekle</a>
+}
+
+@if (TempData["KurumUrunMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumUrunMesaj"]</div>
+}
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="ogrenci-empty-state">
+        <h2 class="ogrenci-empty-title">Henüz ürün yok</h2>
+        <p class="ogrenci-empty-text">Katalog ürünü ekledikten sonra aynı ürünle birden fazla dönem ilanlayabilirsiniz.</p>
+        <a href="@Url.Action("KurumUrunEkle", "Account")" class="btn btn-primary">İlk ürünü ekle</a>
+    </div>
+}
+else
+{
+    <div class="ogrenci-course-grid">
+        @foreach (var urun in Model)
+        {
+            <article class="ogrenci-course-card">
+                <div class="ogrenci-course-card-body">
+                    <div class="ogrenci-course-meta">
+                        <span>@(urun.Online ? "Online" : "Örgün")</span>
+                        <span>@(urun.Fiyat.HasValue ? urun.Fiyat.Value.ToString("0.##") + " ₺" : "-")</span>
+                        <span>@(urun.Aktif ? "Aktif" : "Pasif")</span>
+                    </div>
+                    <h2 class="ogrenci-card-title">@urun.Ad</h2>
+                    <p class="ogrenci-card-text">@(string.IsNullOrWhiteSpace(urun.KisaAciklama) ? "Kısa açıklama yok." : urun.KisaAciklama)</p>
+                    <div class="ogrenci-course-actions mt-3">
+                        <a href="@Url.Action("KurumUrunDuzenle", "Account", new { id = urun.Id })" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a href="@Url.Action("KurumKursEkle", "Account", new { urunId = urun.Id })" class="btn btn-sm btn-outline-secondary">Bu üründen ilan aç</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+<div class="ogrenci-summary-card mt-4">
+    <span class="ogrenci-sidebar-label">Faz 2 / Faz 3 notu</span>
+    <h2 class="ogrenci-card-title">Bir sonraki adimlar</h2>
+    <ul class="small mb-0">
+        <li>Faz 2: Ürün bazli galeri ve mufredat sablonlari.</li>
+        <li>Faz 3: Kurum public ürün vitrin sayfası ve üründen açık ilan listesi.</li>
+    </ul>
+</div>

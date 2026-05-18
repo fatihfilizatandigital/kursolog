@@ -1,0 +1,135 @@
+@{
+    ViewBag.Title = "Öğrenci Paneli";
+    Layout = "~/Views/Shared/_LayoutOgrenci.cshtml";
+    ViewBag.StudentPageTitle = "Ogrenci paneli";
+    ViewBag.StudentPageDescription = "Egitim yolculugunuzu, sorularinizi ve satin alma surecinizi tek panelden takip edin.";
+    var ad = ViewBag.Ad as string ?? "";
+    var soyad = ViewBag.Soyad as string ?? "";
+    var kayitliKursSayisi = ViewBag.KayitliKursSayisi != null ? (int)ViewBag.KayitliKursSayisi : 0;
+    var sepetUrunSayisi = ViewBag.SepetUrunSayisi != null ? (int)ViewBag.SepetUrunSayisi : 0;
+    var soruSayisi = ViewBag.SoruSayisi != null ? (int)ViewBag.SoruSayisi : 0;
+    var cevaplananSoruSayisi = ViewBag.CevaplananSoruSayisi != null ? (int)ViewBag.CevaplananSoruSayisi : 0;
+    var favoriSayisi = ViewBag.FavoriSayisi != null ? (int)ViewBag.FavoriSayisi : 0;
+    var okunmamisMesajSayisi = ViewBag.OkunmamisMesajSayisi != null ? (int)ViewBag.OkunmamisMesajSayisi : 0;
+}
+
+@section studentPanelActions {
+    <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary">Kurslari kesfet</a>
+    <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-primary">Kurslarima git</a>
+}
+
+<div class="ogrenci-stat-grid">
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Kayitli kurs</span>
+        <p class="ogrenci-stat-value">@kayitliKursSayisi</p>
+        <p class="ogrenci-card-text mb-0">Erisiminizin acik oldugu kurslar.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Sepet</span>
+        <p class="ogrenci-stat-value">@sepetUrunSayisi</p>
+        <p class="ogrenci-card-text mb-0">Tamamlanmayi bekleyen urun sayisi.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Sorular</span>
+        <p class="ogrenci-stat-value">@soruSayisi</p>
+        <p class="ogrenci-card-text mb-0">Kuruma ilettiginiz toplam soru.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Cevaplanan</span>
+        <p class="ogrenci-stat-value">@cevaplananSoruSayisi</p>
+        <p class="ogrenci-card-text mb-0">Donus alinan sorulariniz.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Favoriler</span>
+        <p class="ogrenci-stat-value">@favoriSayisi</p>
+        <p class="ogrenci-card-text mb-0">Sonra bakmak icin ayirdiginiz kurslar.</p>
+    </div>
+    <div class="ogrenci-stat-card">
+        <span class="ogrenci-sidebar-label">Mesajlar</span>
+        <p class="ogrenci-stat-value">@okunmamisMesajSayisi</p>
+        <p class="ogrenci-card-text mb-0">Okunmamis kurum mesajlariniz.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Hos geldiniz</span>
+            <h2 class="ogrenci-card-title">@ad @soyad icin hizli yonetim alani</h2>
+            <p class="ogrenci-card-subtitle">Profil, kurs, soru ve odeme islemlerinizi tek bir duzenden yonetebilmeniz icin panelinizi sade ve hizli aksiyonlarla yeniden duzenledik.</p>
+
+            <div class="ogrenci-action-grid">
+                <a href="@Url.Action("OgrenciProfil", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Profilimi guncelle</span>
+                    <span class="ogrenci-action-text">Iletisim bilgilerinizi ve hesap guvenliginizi tek ekranda yonetin.</span>
+                </a>
+                <a href="@Url.Action("OgrenciKurslarim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Kurslarimi ac</span>
+                    <span class="ogrenci-action-text">Katilim sagladiginiz kurslari, puanlarini ve mesajlasma baglantilarini gorun.</span>
+                </a>
+                <a href="@Url.Action("OgrenciKursSorularim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Sorularimi takip et</span>
+                    <span class="ogrenci-action-text">Kurumdan gelen yanitlari ve yayin durumlarini tek listede izleyin.</span>
+                </a>
+                <a href="@Url.Action("OgrenciFavorilerim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Favorilerimi ac</span>
+                    <span class="ogrenci-action-text">Ilginizi ceken kurslari kaydedip daha sonra yeniden inceleyin.</span>
+                </a>
+                <a href="@Url.Action("OgrenciMesajlarim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Mesajlarimi ac</span>
+                    <span class="ogrenci-action-text">Kurumlarla olan tum kurs bazli yazismalari tek listede gorun.</span>
+                </a>
+                <a href="@Url.Action("Sepetim", "Account")" class="ogrenci-action-tile">
+                    <span class="ogrenci-action-title">Sepet ve odeme</span>
+                    <span class="ogrenci-action-text">Eklediginiz kurslari gozden gecirin ve satin alma surecinizi tamamlayin.</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="ogrenci-panel-card">
+            <span class="ogrenci-sidebar-label">Gunluk akis</span>
+            <h2 class="ogrenci-card-title">Panelden en verimli sekilde nasil ilerlersiniz?</h2>
+            <ul class="ogrenci-list mb-0">
+                <li>Profilinizde iletisim bilgilerinizi guncel tutarak kurum mesajlarini daha rahat takip edin.</li>
+                <li>Kurslarim ekranindan dogrudan kurumla yazisabilir, kurs detayina veya kurum sayfasina gecebilirsiniz.</li>
+                <li>Kurs sorularim bolumu ile hangi sorularinizin cevaplandigini tek bakista gorebilirsiniz.</li>
+                <li>Sepet ve odeme ekranlari ayni panel akisi icinde oldugu icin satin alma sureci artik daha net ilerler.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Ozet</span>
+            <h2 class="ogrenci-card-title">Bugunku durumunuz</h2>
+            <div class="ogrenci-summary-list">
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Aktif kurslar</span>
+                    <strong>@kayitliKursSayisi adet</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Bekleyen sepet</span>
+                    <strong>@sepetUrunSayisi urun</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Yanitsiz sorular</span>
+                    <strong>@(soruSayisi - cevaplananSoruSayisi)</strong>
+                </div>
+                <div class="ogrenci-summary-item">
+                    <span class="ogrenci-meta-text">Favoriler</span>
+                    <strong>@favoriSayisi kurs</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="ogrenci-summary-card">
+            <span class="ogrenci-sidebar-label">Oneri</span>
+            <h2 class="ogrenci-card-title">Sonraki en iyi adim</h2>
+            <p class="ogrenci-card-text">Eger kurslariniz tamamsa yeni egitimler kesfetmek, sepetiniz doluysa odemeyi tamamlamak ve sorulariniz varsa yanitlari kontrol etmek icin ilgili bolume gecin.</p>
+            <div class="ogrenci-inline-actions">
+                <a href="@Url.Action("OgrenciKurslarim", "Account")" class="btn btn-outline-primary btn-sm">Kurslara git</a>
+                <a href="@Url.Action("Sepetim", "Account")" class="btn btn-outline-secondary btn-sm">Sepeti ac</a>
+            </div>
+        </div>
+    </div>
+</div>

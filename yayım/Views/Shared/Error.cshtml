@@ -1,0 +1,67 @@
+﻿@model System.Web.Mvc.HandleErrorInfo
+@{
+    Layout = null;
+    var ex = Model != null ? Model.Exception : null;
+    if (ex == null && Server != null)
+    {
+        ex = Server.GetLastError();
+    }
+    var inner = ex != null ? ex.InnerException : null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Hata</title>
+    <style>
+        body { font-family: Segoe UI, Arial, sans-serif; background: #f6f7fb; color: #1f2937; margin: 0; }
+        .error-shell { max-width: 980px; margin: 2rem auto; padding: 0 1rem; }
+        .error-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 1.25rem 1.4rem; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
+        .error-kicker { color: #b42318; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+        .error-title { margin: 0 0 0.35rem; font-size: 1.7rem; }
+        .error-sub { color: #6b7280; margin: 0 0 1rem; }
+        .error-box { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0.9rem 1rem; margin-top: 1rem; }
+        .error-label { display: block; color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem; }
+        pre { white-space: pre-wrap; word-break: break-word; font-family: Consolas, monospace; font-size: 0.85rem; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="error-shell">
+        <div class="error-card">
+            <div class="error-kicker">Gecici hata tani ekrani</div>
+            <h1 class="error-title">Istek islenirken hata olustu</h1>
+            <p class="error-sub">Bu ekran gecici olarak acik. Hata mesaji duzeltildikten sonra tekrar sade hale getirilebilir.</p>
+
+            @if (ex != null)
+            {
+                <div class="error-box">
+                    <span class="error-label">Exception</span>
+                    <pre>@ex.GetType().FullName: @ex.Message</pre>
+                </div>
+                if (inner != null)
+                {
+                    <div class="error-box">
+                        <span class="error-label">Inner Exception</span>
+                        <pre>@inner.GetType().FullName: @inner.Message</pre>
+                    </div>
+                }
+                if (!string.IsNullOrWhiteSpace(ex.StackTrace))
+                {
+                    <div class="error-box">
+                        <span class="error-label">Stack Trace</span>
+                        <pre>@ex.StackTrace</pre>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="error-box">
+                    <span class="error-label">Bilgi</span>
+                    <pre>Exception detayi yakalanamadi.</pre>
+                </div>
+            }
+        </div>
+    </div>
+</body>
+</html>

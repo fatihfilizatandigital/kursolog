@@ -1,0 +1,34 @@
+@model kursolog.Controllers.KurumProfilViewModel
+@if (Model.DetayKolonlariHazir)
+{
+    <div class="mb-3 kurum-profil-section">
+        <h3 class="kurum-profil-section-title">Web ve sosyal medya</h3>
+        <p class="text-muted small mb-3">Tum alanlar opsiyoneldir. Sosyal alanlara tam URL veya kullanici adi yazabilirsiniz (ornek: <code>@("@kursolog")</code>).</p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="webSitesi">Web sitesi</label>
+                <input type="text" id="webSitesi" name="webSitesi" class="form-control" maxlength="300" placeholder="https://..." value="@Model.WebSitesi" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="whatsappNumara">WhatsApp numarasi</label>
+                <input type="text" id="whatsappNumara" name="whatsappNumara" class="form-control" maxlength="30" placeholder="+90 555 ..." value="@Model.WhatsappNumara" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="instagram">Instagram</label>
+                <input type="text" id="instagram" name="instagram" class="form-control" maxlength="200" placeholder="@("@kullaniciadi veya https://instagram.com/...")" value="@Model.Instagram" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="facebook">Facebook</label>
+                <input type="text" id="facebook" name="facebook" class="form-control" maxlength="200" placeholder="sayfa veya tam URL" value="@Model.Facebook" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="youtube">YouTube</label>
+                <input type="text" id="youtube" name="youtube" class="form-control" maxlength="200" placeholder="@("@kanal veya tam URL")" value="@Model.Youtube" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="linkedIn">LinkedIn</label>
+                <input type="text" id="linkedIn" name="linkedIn" class="form-control" maxlength="200" placeholder="company/... veya tam URL" value="@Model.LinkedIn" />
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,28 @@
+@using System.Globalization
+@using System.Web
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var initialIl = ViewBag.FormKonumSehir as string ?? "";
+    var initialIlce = ViewBag.FormKonumIlce as string ?? "";
+    var hazirSehir = ViewBag.HazirKurumKonumSehir as string ?? "";
+    var hazirIlce = ViewBag.HazirKurumKonumIlce as string ?? "";
+    var hazirAdres = ViewBag.HazirKurumKonumAdres as string ?? "";
+    var hazirEnlemJs = ViewBag.HazirKurumKonumEnlem == null ? "null" : Convert.ToString(ViewBag.HazirKurumKonumEnlem, ci);
+    var hazirBoylamJs = ViewBag.HazirKurumKonumBoylam == null ? "null" : Convert.ToString(ViewBag.HazirKurumKonumBoylam, ci);
+}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="@Url.Content("~/Scripts/kurum-orgun-konum.js")"></script>
+<script>
+    window.initKurumOrgunKonum({
+        dataUrl: '@Url.Content("~/Content/data/tr-il-ilce.json")',
+        initialIl: @Html.Raw(HttpUtility.JavaScriptStringEncode(initialIl, true)),
+        initialIlce: @Html.Raw(HttpUtility.JavaScriptStringEncode(initialIlce, true)),
+        defaultLocation: {
+            sehir: @Html.Raw(HttpUtility.JavaScriptStringEncode(hazirSehir, true)),
+            ilce: @Html.Raw(HttpUtility.JavaScriptStringEncode(hazirIlce, true)),
+            adres: @Html.Raw(HttpUtility.JavaScriptStringEncode(hazirAdres, true)),
+            enlem: @Html.Raw(hazirEnlemJs),
+            boylam: @Html.Raw(hazirBoylamJs)
+        }
+    });
+</script>

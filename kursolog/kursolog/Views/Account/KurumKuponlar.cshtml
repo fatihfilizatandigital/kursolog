@@ -1,0 +1,78 @@
+@model List<kursolog.Helpers.KuponOzet>
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.Title = "Kuponlarim";
+    var hazir = ViewBag.TabloHazir as bool? ?? false;
+}
+
+@if (TempData["KurumKuponMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumKuponMesaj"]</div>
+}
+
+<div class="ogrenci-summary-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="ogrenci-sidebar-label">Kuponlarim</span>
+            <h2 class="ogrenci-card-title mb-0">@Model.Count kupon</h2>
+        </div>
+        <a href="@Url.Action("KurumKuponEkle", "Account")" class="btn btn-primary btn-sm">Yeni kupon</a>
+    </div>
+    @if (!hazir)
+    {
+        <div class="alert alert-warning">Kupon modulu aktif degil. <code>041_Kupon.sql</code> dosyasini calistirin.</div>
+    }
+    else if (Model.Count == 0)
+    {
+        <div class="alert alert-secondary">Henuz kupon olusturmadiniz.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>Ad</th>
+                        <th>Indirim</th>
+                        <th>Tarih</th>
+                        <th>Kullanim</th>
+                        <th>Kapsam</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var k in Model)
+                    {
+                        <tr>
+                            <td><code>@k.Kod</code></td>
+                            <td>
+                                @k.Ad
+                                @if (k.Gizli) { <span class="badge bg-secondary ms-1">Gizli</span> }
+                                @if (k.KullaniciAktifEdebilir) { <span class="badge bg-purple ms-1" style="background:#8a2be2 !important;">Panel</span> }
+                            </td>
+                            <td>@k.IndirimMetni</td>
+                            <td>
+                                @if (k.BaslangicUtc.HasValue) { <div>@k.BaslangicUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")</div> }
+                                @if (k.BitisUtc.HasValue) { <div>@k.BitisUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")</div> }
+                            </td>
+                            <td>@k.KullanimSayisi@(k.ToplamKullanimLimit.HasValue ? " / " + k.ToplamKullanimLimit.Value : "")</td>
+                            <td><small class="text-muted">@k.KapsamOzeti</small></td>
+                            <td>@(k.Aktif ? "Aktif" : "Pasif")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("KurumKuponDetay", "Account", new { id = k.Id })">Detay</a>
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("KurumKuponDuzenle", "Account", new { id = k.Id })">Duzenle</a>
+                                <form method="post" action="@Url.Action("KurumKuponSil", "Account", new { id = k.Id })" class="d-inline" onsubmit="return confirm('Bu kuponu silmek istiyor musunuz?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,107 @@
+@model kursolog.Controllers.PersonelSliderFormViewModel
+@using kursolog.Helpers
+@{
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    ViewBag.Title = Model.Id.HasValue ? "Slider duzenle" : "Yeni personel slider";
+    var actionName = Model.Id.HasValue ? "SliderDuzenle" : "SliderEkle";
+    Func<DateTime, string> ToLocalDt = d => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm");
+}
+
+@if (TempData["PersonelMesaj"] != null)
+{
+    <div class="alert alert-warning">@TempData["PersonelMesaj"]</div>
+}
+
+<form method="post" action="@Url.Action(actionName, "Personel")" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    @if (Model.Id.HasValue) { <input type="hidden" name="Id" value="@Model.Id" /> }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Temel</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Baslik *</label>
+                            <input type="text" name="Baslik" class="form-control" maxlength="200" required value="@Model.Baslik" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Alan</label>
+                            <select name="Alan" class="form-select">
+                                <option value="@VitrinKampanyaAlanlari.HomeHeroSlider" @(Model.Alan == VitrinKampanyaAlanlari.HomeHeroSlider ? "selected=\"selected\"" : "")>Ana sayfa hero</option>
+                                <option value="@VitrinKampanyaAlanlari.PopulerSlider" @(Model.Alan == VitrinKampanyaAlanlari.PopulerSlider ? "selected=\"selected\"" : "")>Populer</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Yonlendirme URL</label>
+                            <input type="text" name="YonlendirmeUrl" class="form-control" maxlength="500" value="@Model.YonlendirmeUrl" placeholder="https://... veya /kurs/..." />
+                            <small class="text-muted">Slider'a tiklayinca acilacak sayfa. Kurs, kurum, kupon veya harici bir URL olabilir.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Slider gorseli @(Model.Id.HasValue ? "(yeni yuklerseniz eskisi degisir)" : "*")</label>
+                            <input type="file" name="sliderGorsel" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" @(Model.Id.HasValue ? "" : "required") />
+                            @if (!string.IsNullOrWhiteSpace(Model.SliderGorselUrl))
+                            {
+                                <div class="mt-2">
+                                    <img src="@AppPathHelper.ResolveUrl(Url, Model.SliderGorselUrl)" alt="" style="max-height:140px;border-radius:8px;border:1px solid #e2e8f0;" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Hedef kapsam</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Hedef tipi</label>
+                            <select name="HedefTip" class="form-select" id="hedefTipSelect">
+                                <option value="@VitrinKampanyaHedefTip.TumTurkiye" @(Model.HedefTip == VitrinKampanyaHedefTip.TumTurkiye ? "selected=\"selected\"" : "")>Tum Turkiye</option>
+                                <option value="@VitrinKampanyaHedefTip.Sehir" @(Model.HedefTip == VitrinKampanyaHedefTip.Sehir ? "selected=\"selected\"" : "")>Sehir bazli</option>
+                                <option value="@VitrinKampanyaHedefTip.Ilce" @(Model.HedefTip == VitrinKampanyaHedefTip.Ilce ? "selected=\"selected\"" : "")>Ilce bazli</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Hedef adlari (virgul veya yeni satirla ayirin)</label>
+                            <input type="text" name="HedefKodlar" id="hedefKodlarInput" class="form-control" value="@Model.HedefKodlar" placeholder="Ornek: Istanbul, Ankara, Izmir" />
+                            <small class="text-muted">Sehir veya ilce adlarini Header'daki konum se\u00e7iciyle ayni yazimda girin.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Tarih araligi</h2></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Baslangic</label>
+                            <input type="datetime-local" name="BaslangicUtc" class="form-control" required value="@ToLocalDt(Model.BaslangicUtc)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Bitis</label>
+                            <input type="datetime-local" name="BitisUtc" class="form-control" required value="@ToLocalDt(Model.BitisUtc)" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="modüle-card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Bilgi</h2></div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">Personel slider'lari ucretsizdir ve hicbir kurumdan bakiye dusulmez. Yonlendirme URL'i ile kurs/kurum/kupon sayfasina veya tanitim sayfasina link verebilirsiniz.</p>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">@(Model.Id.HasValue ? "Guncelle" : "Olustur")</button>
+                <a href="@Url.Action("SliderYonetim", "Personel")" class="btn btn-outline-secondary">Iptal</a>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,192 @@
+@using kursolog.Helpers
+@{
+    var ekOdemeHazir = ViewBag.IlanYayinEkOdemeKolonu as bool? == true;
+    var reklamTablo = ViewBag.IlanReklamOzellikTablosu as bool? == true;
+    var gunlukSlider = ViewBag.SliderGunlukTry as decimal? ?? 199m;
+    var mpSabit = IlanYayinEkstraHelper.MarketplaceSabitTry;
+    var mpGunluk = IlanYayinEkstraHelper.MarketplaceGunlukTry;
+    var aaUcret = IlanYayinEkstraHelper.AcikArtirmaListelemeUcretiTry;
+    var minSlider = 3;
+    var maxSlider = 30;
+    var reklamlar = ViewBag.IlanReklamlar as List<IlanReklamOzellikSatir> ?? new List<IlanReklamOzellikSatir>();
+    var mpAktif = reklamlar.FirstOrDefault(x => x.OzellikKodu == IlanReklamOzellikKodu.Marketplace && x.Aktif);
+    var slAktif = reklamlar.FirstOrDefault(x => x.OzellikKodu == IlanReklamOzellikKodu.Slider && x.Aktif);
+    var isAuctionView = Model != null && Model.SatisTipi == 1;
+}
+<div class="col-12">
+    <div class="border rounded-3 p-3 bg-light">
+        <h6 class="mb-2">Yayın ve tanıtım paketi</h6>
+        <p class="small text-muted mb-3">Reklam özelliklerini ayrı sürelerle yönetin. Süre sınırlı ilanlarda reklam günü ilan süresini geçemez.</p>
+
+        @if (ekOdemeHazir && reklamTablo)
+        {
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Ödeme şekli (bakiye)</label>
+                <select name="ReklamOdemeModu" class="form-select form-select-sm js-reklam-odeme-modu" style="max-width:22rem">
+                    <option value="0">Peşin toplu (şimdi tamamı)</option>
+                    <option value="1">Planlı günlük (ilk gün şimdi, kalanı gün gün)</option>
+                    <option value="2">İlan aktifken günlük (süre zorunlu değil)</option>
+                </select>
+            </div>
+        }
+
+        <input type="hidden" name="MarketplaceCheckoutIzni" value="false" />
+        <div class="form-check mb-2">
+            <input class="form-check-input js-marketplace-checkout js-yayin-fiyat" type="checkbox" name="MarketplaceCheckoutIzni" value="true" id="chkMpPaket" @(Model.MarketplaceCheckoutIzni ? "checked" : null) @(mpAktif != null ? "disabled" : null) />
+            <label class="form-check-label fw-semibold" for="chkMpPaket">Site içi ödeme (marketplace)</label>
+            @if (mpAktif != null)
+            {
+                <div class="small text-success">Aktif · kalan @mpAktif.EtkinKalanGun gün</div>
+            }
+            else if (ekOdemeHazir)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <div class="small text-muted js-mp-aciklama">Sabit @mpSabit.ToString("0") ₺ + (süre sınırlı ilanlarda) gün başına @mpGunluk.ToString("0") ₺</div>
+                    <label class="small mb-0">Süre (gün)</label>
+                    <input type="number" name="MpReklamGun" class="form-control form-control-sm js-mp-gun" style="width:5rem" min="1" max="90" placeholder="Otomatik" />
+                </div>
+            }
+        </div>
+
+        @if (isAuctionView)
+        {
+            <div class="alert alert-info py-2 small mb-2">
+                <strong>Açık artırma listeleme ücreti:</strong> @aaUcret.ToString("0") ₺ (bir kerelik, ilanın yayına girmesi için zorunlu).
+            </div>
+        }
+
+        <input type="hidden" name="OpsiyonAnaSayfaSlider" value="false" />
+        <div class="form-check mb-2">
+            <input class="form-check-input js-yayin-fiyat" type="checkbox" name="OpsiyonAnaSayfaSlider" value="true" id="chkSliderPaket" @(Model.OpsiyonAnaSayfaSlider ? "checked" : null) @(slAktif != null ? "disabled" : null) />
+            <label class="form-check-label fw-semibold" for="chkSliderPaket">Ana sayfa slider vitrininde göster</label>
+            @if (slAktif != null)
+            {
+                <div class="small text-success">Aktif · kalan @slAktif.EtkinKalanGun gün</div>
+            }
+            else if (ekOdemeHazir)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <div class="small text-muted">@gunlukSlider.ToString("0") ₺ × gün (min @minSlider, max @maxSlider)</div>
+                    <label class="small mb-0">Süre (gün)</label>
+                    <input type="number" name="SliderReklamGun" class="form-control form-control-sm js-sl-gun" style="width:5rem" min="@minSlider" max="@maxSlider" placeholder="Otomatik" />
+                </div>
+            }
+        </div>
+
+        @if (ekOdemeHazir)
+        {
+            <div class="alert alert-secondary py-2 mb-0 small">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <span>Tahmini peşin ödeme (taslak dışı):</span>
+                    <strong class="js-yayin-toplam">0 ₺</strong>
+                </div>
+                <div class="text-muted mt-1 js-yayin-detay"></div>
+            </div>
+        }
+    </div>
+</div>
+<script>
+    (function () {
+        var ekOdeme = @(ekOdemeHazir ? "true" : "false");
+        if (!ekOdeme) return;
+        var mpSabit = @mpSabit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var mpGunluk = @mpGunluk.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var gunlukSlider = @gunlukSlider.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var aaUcret = @aaUcret.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var isAuction = @(isAuctionView ? "true" : "false");
+        var minSlider = @minSlider;
+        var maxSlider = @maxSlider;
+        var minIlanGun = @IlanYayinEkstraHelper.MinIlanGunFiyat;
+        var maxIlanGun = @IlanYayinEkstraHelper.MaxIlanGunFiyat;
+        var varsayilanGun = @IlanYayinEkstraHelper.VarsayilanIlanGun;
+        var sureSinirsizChk = document.getElementById("ilanSureSinirsiz");
+        var gunInput = document.querySelector(".js-ilan-yayin-gun");
+        var basInput = document.querySelector(".js-ilan-bas-tarih");
+        var bitInput = document.querySelector(".js-ilan-bit-tarih");
+        var taslakChk = document.querySelector('input[name="TaslakMi"][type="checkbox"]');
+        var mpChk = document.getElementById("chkMpPaket");
+        var slChk = document.getElementById("chkSliderPaket");
+        var mpGunInp = document.querySelector(".js-mp-gun");
+        var slGunInp = document.querySelector(".js-sl-gun");
+        var odemeModu = document.querySelector(".js-reklam-odeme-modu");
+        var outToplam = document.querySelector(".js-yayin-toplam");
+        var outDetay = document.querySelector(".js-yayin-detay");
+
+        function parseLocalDt(s) {
+            if (!s) return null;
+            var d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+        function ilanGunSayisi() {
+            if (sureSinirsizChk && sureSinirsizChk.checked) return 0;
+            if (gunInput && gunInput.value) {
+                var g = parseInt(gunInput.value, 10);
+                if (!isNaN(g) && g >= minIlanGun && g <= maxIlanGun) return g;
+            }
+            var a = basInput ? parseLocalDt(basInput.value) : null;
+            var b = bitInput ? parseLocalDt(bitInput.value) : null;
+            if (a && b && b > a) {
+                var ms = b - a;
+                var g2 = Math.ceil(ms / 86400000);
+                if (g2 < minIlanGun) g2 = minIlanGun;
+                if (g2 > maxIlanGun) g2 = maxIlanGun;
+                return g2;
+            }
+            return varsayilanGun;
+        }
+        function capGun(istenen, ilanGun) {
+            if (ilanGun <= 0) return istenen > 0 ? istenen : 0;
+            if (istenen <= 0) return ilanGun;
+            return Math.min(istenen, ilanGun);
+        }
+        function sliderGunHesap(ilanGun, istenen) {
+            var g = capGun(istenen, ilanGun);
+            if (ilanGun <= 0) return g > 0 ? g : minSlider;
+            if (g < minSlider) return minSlider;
+            if (g > maxSlider) return maxSlider;
+            return g;
+        }
+        function pesinTutar(toplam, modu, gun) {
+            if (modu === "1" && gun > 0) return Math.round((toplam / gun) * 100) / 100;
+            if (modu === "2") return 0;
+            return toplam;
+        }
+        function guncelle() {
+            if (!outToplam) return;
+            var taslak = taslakChk && taslakChk.checked;
+            var modu = odemeModu ? odemeModu.value : "0";
+            if (taslak) {
+                outToplam.textContent = '0 ₺';
+                if (outDetay) outDetay.textContent = 'Taslak kayıtta ek ücret uygulanmaz.';
+                return;
+            }
+            var gun = ilanGunSayisi();
+            var mpGun = mpGunInp && mpGunInp.value ? parseInt(mpGunInp.value, 10) : 0;
+            var slGun = slGunInp && slGunInp.value ? parseInt(slGunInp.value, 10) : 0;
+            var mpTop = (mpChk && mpChk.checked) ? (gun <= 0 ? mpSabit : (mpSabit + mpGunluk * capGun(mpGun, gun))) : 0;
+            var sg = (slChk && slChk.checked) ? sliderGunHesap(gun, slGun) : 0;
+            var slTop = (slChk && slChk.checked) ? (gunlukSlider * sg) : 0;
+            var aaTop = isAuction ? aaUcret : 0;
+            var top = mpTop + slTop + aaTop;
+            var pesin = 0;
+            if (mpChk && mpChk.checked) pesin += pesinTutar(mpTop, modu, capGun(mpGun, gun) || (gun > 0 ? gun : 1));
+            if (slChk && slChk.checked) pesin += pesinTutar(slTop, modu, sg);
+            pesin += aaTop; // acik artirma ucreti her zaman pesin
+            outToplam.textContent = pesin.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₺';
+            if (outDetay) {
+                var parcalar = [];
+                if (mpChk && mpChk.checked) parcalar.push('MP toplam ' + mpTop.toFixed(0) + ' ₺');
+                if (slChk && slChk.checked) parcalar.push('Slider toplam ' + slTop.toFixed(0) + ' ₺ (' + sg + ' gün)');
+                if (aaTop > 0) parcalar.push('Acik artirma ' + aaTop.toFixed(0) + ' ₺');
+                parcalar.push('Peşin: ' + pesin.toFixed(0) + ' ₺');
+                outDetay.textContent = parcalar.join(' · ');
+            }
+        }
+        [sureSinirsizChk, gunInput, basInput, bitInput, taslakChk, mpChk, slChk, mpGunInp, slGunInp, odemeModu].forEach(function (el) {
+            if (el) el.addEventListener("change", guncelle);
+            if (el) el.addEventListener("input", guncelle);
+        });
+        document.addEventListener("ilanYayinGunDegisti", guncelle);
+        guncelle();
+    })();
+</script>

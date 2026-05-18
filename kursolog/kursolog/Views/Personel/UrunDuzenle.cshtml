@@ -1,0 +1,73 @@
+@model kursolog.Controllers.PersonelUrunFormModel
+@{
+    ViewBag.Title = "Ürün Düzenle";
+    Layout = "~/Views/Shared/_LayoutPersonel.cshtml";
+    var seciliKategoriIds = Model.KategoriIds ?? new List<int>();
+}
+
+<div class="modüle-card">
+    <div class="card-header"><h2 class="h5 mb-0">Ürün düzenle</h2></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Katalogda ad, eğitim tipi (online / örgün), kategoriler ve kuruma özel not düzenlenir. Eski ürünlerde kalan açıklama / fiyat alanları veritabanında durur; ilan metni kurum tarafından ilan formunda girilir.</p>
+        <div class="d-flex justify-content-end mb-3">
+            @using (Html.BeginForm("UrunKaldir", "Personel", FormMethod.Post, new { @class = "d-inline", data_personel_confirm = "Ürün kalıcı olarak katalogdan kaldırılır (SilindiMi); geri alma yoktur." }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-outline-danger btn-sm">Kaldır</button>
+            }
+        </div>
+        @using (Html.BeginForm("UrunDuzenle", "Personel", new { id = Model.Id }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">Ürün adı</label>
+                    <input name="Ad" value="@Model.Ad" class="form-control" required maxlength="300" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label d-block">Eğitim tipi</label>
+                    <div class="d-flex flex-wrap gap-3 pt-1">
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="Online" value="true" id="urunDuzenleOnline" @(Model.Online ? "checked" : null) />
+                            Online
+                        </label>
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="Online" value="false" id="urunDuzenleOrgun" @(!Model.Online ? "checked" : null) />
+                            Örgün
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="Aktif" value="true" id="urunAktifChk" @(Model.Aktif ? "checked" : null) />
+                        <label class="form-check-label" for="urunAktifChk">Katalogda aktif</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Kategoriler</label>
+                    <div class="border rounded-3 p-2" style="max-height:280px; overflow:auto;">
+                        @{
+                            var koklerDüzenle = Model.KategoriSecenekleri.Where(x => !x.UstKategoriId.HasValue).OrderBy(x => x.Sira).ThenBy(x => x.Ad).ToList();
+                            var treeVd = new ViewDataDictionary(ViewData);
+                            treeVd["TumKategoriler"] = Model.KategoriSecenekleri;
+                            treeVd["SeciliKategoriIds"] = seciliKategoriIds;
+                            treeVd["Depth"] = 0;
+                        }
+                        @Html.Partial("_PersonelUrunKategoriTree", koklerDüzenle, treeVd)
+                    </div>
+                    <div class="small text-muted mt-1">Birden fazla kategori seçebilirsiniz.</div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Kurum için ürün notu</label>
+                    <textarea name="KurumIcinNot" class="form-control" rows="4" maxlength="8000" placeholder="Kuruma ilan açarken gösterilecek iç not">@Model.KurumIcinNot</textarea>
+                    <div class="form-text">Yayındaki ilanda gösterilmez; yalnızca kurum ilan formunda okunur.</div>
+                </div>
+                <div class="col-12 d-flex justify-content-end gap-2 flex-wrap">
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Urunler","Personel")">Geri</a>
+                    <button class="btn btn-primary" type="submit">Güncelle</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>

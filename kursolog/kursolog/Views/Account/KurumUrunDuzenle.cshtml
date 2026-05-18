@@ -1,0 +1,62 @@
+@model kursolog.Controllers.KurumUrunModel
+@{
+    ViewBag.Title = "Ürün düzenle";
+    Layout = "~/Views/Shared/_LayoutKurum.cshtml";
+    ViewBag.KurumPageTitle = "Ürün düzenle";
+    ViewBag.KurumPageDescription = "Sablon ürünu güncelleyip yeni ilanlarınızda ayni kaydi kullanin.";
+}
+
+@section kurumPanelActions {
+    <a href="@Url.Action("KurumUrunlerim", "Account")" class="btn btn-outline-secondary">Ürün kataloguna don</a>
+}
+
+@if (TempData["KurumUrunMesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["KurumUrunMesaj"]</div>
+}
+
+@using (Html.BeginForm("KurumUrunDuzenle", "Account", new { id = Model.Id }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label">Ürün adi</label>
+            <input type="text" name="ad" class="form-control" value="@Model.Ad" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Varsayilan fiyat</label>
+            <input type="number" step="0.01" min="0" name="fiyat" class="form-control" value="@(Model.Fiyat.HasValue ? Model.Fiyat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Kısa aciklama</label>
+            <textarea name="kisaAciklama" rows="2" class="form-control">@Model.KisaAciklama</textarea>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Detay aciklama</label>
+            <textarea name="aciklama" rows="4" class="form-control">@Model.Aciklama</textarea>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">KategoriId</label>
+            <input type="number" min="1" name="kategoriId" class="form-control" value="@(Model.KategoriId.HasValue ? Model.KategoriId.Value.ToString() : "")" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Egitim tipi</label>
+            <select name="online" class="form-select">
+                <option value="true" @(Model.Online ? "selected=\"selected\"" : null)>Online</option>
+                <option value="false" @(!Model.Online ? "selected=\"selected\"" : null)>Orgun</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Durum</label>
+            <select name="aktif" class="form-select">
+                <option value="true" @(Model.Aktif ? "selected=\"selected\"" : null)>Aktif</option>
+                <option value="false" @(!Model.Aktif ? "selected=\"selected\"" : null)>Pasif</option>
+            </select>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Kapak görseli degistir</label>
+            <input type="file" name="kapakGorsel" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp" />
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">Kaydet</button>
+}

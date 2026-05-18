@@ -1,0 +1,142 @@
+@model kursolog.Controllers.KursDetayViewModel
+@using System.Globalization
+@using System.Linq
+@using System.Web
+@{
+    var ci = CultureInfo.InvariantCulture;
+    var aciklamaOverride = ViewData["AciklamaOverride"] as string;
+    var baslikOverride = ViewData["BaslikOverride"] as string;
+    var hideMufredatKonum = ViewData["HideMufredatKonum"] as bool? == true;
+    var mufredatVar = !hideMufredatKonum && Model.Mufredat != null && Model.Mufredat.Count > 0;
+    var konumVar = !hideMufredatKonum && !Model.Online && (!string.IsNullOrWhiteSpace(Model.KonumSehir) || !string.IsNullOrWhiteSpace(Model.KonumIlce) || !string.IsNullOrWhiteSpace(Model.KonumAdres));
+    var ilIlceOzet = string.Join(", ", new[] { Model.KonumIlce, Model.KonumSehir }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    var haritaUrl = !hideMufredatKonum && Model.KonumEnlem.HasValue && Model.KonumBoylam.HasValue
+        ? "https://www.openstreetmap.org/?mlat=" + Model.KonumEnlem.Value.ToString(ci) + "&mlon=" + Model.KonumBoylam.Value.ToString(ci) + "#map=15/" + Model.KonumEnlem.Value.ToString(ci) + "/" + Model.KonumBoylam.Value.ToString(ci)
+        : null;
+    var konumHaritaGoster = konumVar && haritaUrl != null;
+    var konumHaritaHtml = konumHaritaGoster
+        ? "<a href=\"" + HttpUtility.HtmlAttributeEncode(haritaUrl) + "\" class=\"btn btn-sm btn-outline-primary\" target=\"_blank\" rel=\"noopener\">Haritada aç</a>"
+        : "";
+    var yorumBadge = Model.DegerlendirmeSayisi;
+    var soruBadge = Model.YayindakiKursSorular != null ? Model.YayindakiKursSorular.Count : 0;
+    var aciklamaMetni = !string.IsNullOrWhiteSpace(aciklamaOverride) ? aciklamaOverride : Model.Aciklama;
+}
+
+<div class="kurs-urun-tabs card border-0 shadow-sm mb-4">
+    <div class="card-body p-0">
+        <ul class="nav kurs-urun-tabs-nav" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="urun-tab-aciklama" data-bs-toggle="tab" data-bs-target="#urun-pane-aciklama" type="button" role="tab" aria-controls="urun-pane-aciklama" aria-selected="true">Ürün açıklaması</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="urun-tab-yorum" data-bs-toggle="tab" data-bs-target="#urun-pane-yorum" type="button" role="tab" aria-controls="urun-pane-yorum" aria-selected="false">
+                    Değerlendirmeler
+                    @if (yorumBadge > 0)
+                    {
+                        <span class="kurs-urun-tabs-badge">@yorumBadge</span>
+                    }
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="urun-tab-soru" data-bs-toggle="tab" data-bs-target="#urun-pane-soru" type="button" role="tab" aria-controls="urun-pane-soru" aria-selected="false">
+                    Soru &amp; Cevap
+                    @if (soruBadge > 0)
+                    {
+                        <span class="kurs-urun-tabs-badge">@soruBadge</span>
+                    }
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content kurs-urun-tabs-panels p-3 p-md-4">
+            <div class="tab-pane fade show active" id="urun-pane-aciklama" role="tabpanel" aria-labelledby="urun-tab-aciklama">
+                <h2 class="h6 fw-bold mb-3">@(string.IsNullOrWhiteSpace(baslikOverride) ? (string.IsNullOrWhiteSpace(Model.Ad) ? "Kurs detayı" : Model.Ad) : baslikOverride)</h2>
+                @if (string.IsNullOrWhiteSpace(aciklamaMetni))
+                {
+                    <p class="text-muted small mb-0">Bu kurs için ayrıntılı açıklama girilmemiş.</p>
+                }
+                else
+                {
+                    <div class="kurs-detay-rich mb-4" style="white-space: pre-wrap;">@aciklamaMetni</div>
+                }
+                @if (Model.Kategoriler != null && Model.Kategoriler.Count > 0)
+                {
+                    <h3 class="h6 text-muted mb-2">Etiketler</h3>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var kat in Model.Kategoriler)
+                        {
+                            <span class="badge bg-light text-dark border">@kat</span>
+                        }
+                    </div>
+                }
+                @if (mufredatVar)
+                {
+                    <h3 class="h6 fw-semibold mb-2">Müfredat</h3>
+                    <ol class="list-group list-group-numbered mb-4">
+                        @foreach (var m in Model.Mufredat.OrderBy(x => x.Sira).ThenBy(x => x.Id))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div class="me-auto">
+                                    <div class="fw-semibold">@m.Baslik</div>
+                                    @if (!string.IsNullOrWhiteSpace(m.Aciklama))
+                                    {
+                                        <div class="small text-muted mt-1">@m.Aciklama</div>
+                                    }
+                                </div>
+                                @if (m.SureDakika.HasValue && m.SureDakika.Value > 0)
+                                {
+                                    <span class="badge bg-light text-dark border">~@m.SureDakika dk</span>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+                @if (konumVar)
+                {
+                    <div class="kurs-ders-yeri-block">
+                        <h3 class="h6 fw-semibold mb-2">Ders yeri</h3>
+                        @if (!string.IsNullOrWhiteSpace(ilIlceOzet))
+                        {
+                            <p class="mb-1">@ilIlceOzet</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.KonumAdres))
+                        {
+                            <p class="text-muted small">@Model.KonumAdres</p>
+                        }
+                        @Html.Raw(konumHaritaHtml)
+                    </div>
+                }
+            </div>
+            <div class="tab-pane fade" id="urun-pane-yorum" role="tabpanel" aria-labelledby="urun-tab-yorum">
+                @if (!Model.SosyalTablolarHazir)
+                {
+                    <p class="text-muted small mb-0">Değerlendirme ve yorum özelliği bu ortamda henüz aktif değil.</p>
+                }
+                else if (!Model.OturumOgrenciMi)
+                {
+                    <p class="text-muted small mb-0">Yorumları görüntülemek ve bırakmak için <a href="@Url.Action("Login", "Account", new { tab = "giriş" })">öğrenci olarak giriş yapın</a>. Satın aldığınız kurslarda yıldızlı değerlendirme yapabilirsiniz.</p>
+                }
+                else
+                {
+                    @Html.Partial("~/Views/Home/_KursDetayKursYorumKayitli.cshtml", Model)
+                    @Html.Partial("~/Views/Home/_KursDetayKursYorumUyari.cshtml", Model)
+                }
+            </div>
+            <div class="tab-pane fade" id="urun-pane-soru" role="tabpanel" aria-labelledby="urun-tab-soru">
+                @if (!Model.SosyalTablolarHazir)
+                {
+                    <p class="text-muted small mb-0">Soru-cevap özelliği bu ortamda henüz aktif değil.</p>
+                }
+                else
+                {
+                    <div class="kurs-detay-social-header mb-3">
+                        <p class="small text-muted mb-0">Satın almadan once de kuruma soru iletebilirsiniz. Kurum cevaplayip yayınlarsa herkes gorebilir.</p>
+                    </div>
+                    @Html.Partial("~/Views/Home/_KursDetayYayindaSorular.cshtml", Model)
+                    @Html.Partial("~/Views/Home/_KursDetayKendiKursSorular.cshtml", Model)
+                    @Html.Partial("~/Views/Home/_KursDetaySoruLoginUyari.cshtml", Model)
+                    @Html.Partial("~/Views/Home/_KursDetaySoruFormu.cshtml", Model)
+                }
+            </div>
+        </div>
+    </div>
+</div>
